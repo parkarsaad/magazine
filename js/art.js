@@ -80,28 +80,6 @@ function park(){
   return api;
 }
 
-/* 3. ledger: sample tasks and spending */
-function ledger(){
-  const tasks=['Read for class','Fix the sensor code','Back up notes','Plan the week'],spend=[.35,.6,.45,.8,.3,.7,.55];
-  const card=(g,x,y,w,h)=>{g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=30;g.shadowOffsetY=16;box(g,x,y,w,h,14,'#f7f8f5');g.restore()};
-  return{draw(g,w,h,t){
-    const bg=g.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#14936a');bg.addColorStop(1,'#063324');g.fillStyle=bg;g.fillRect(0,0,w,h);
-    const u=Math.min(w/440,h/480),cyc=t%9;g.save();g.translate(w/2,h/2);g.scale(u,u);
-    g.save();g.translate(-18,-92+Math.sin(t*.9)*6);g.rotate(-.035);card(g,-180,-125,340,230);
-    g.fillStyle='#11141c';g.font='700 26px Display,sans-serif';g.fillText('Today',-154,-84);
-    tasks.forEach((s,i)=>{const y=-46+i*38,p=Math.max(0,Math.min(1,(cyc-1-i*1.2)*2));
-      box(g,-154,y-14,19,19,5,p?'#12855f':'#dfe3dd');
-      if(p){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(-150,y-4);g.lineTo(-146,y);g.lineTo(-139,y-9);g.stroke()}
-      g.fillStyle=p===1?'#7b847e':'#11141c';g.font='19px Text,serif';g.fillText(s,-122,y+2);
-      if(p){g.fillStyle='#7b847e';g.fillRect(-122,y-4,g.measureText(s).width*p,1.5)}});
-    g.restore();
-    g.save();g.translate(30,118+Math.sin(t*.9+2)*6);g.rotate(.035);card(g,-170,-85,340,190);
-    g.fillStyle='#11141c';g.font='700 22px Display,sans-serif';g.fillText('Spending this week',-145,-50);
-    spend.forEach((v,i)=>{const k=calm()?1:Math.min(1,Math.max(0,cyc*.9-i*.18)),bh=v*105*(1-(1-k)**3);box(g,-145+i*42,75-bh,28,bh,5,i===3?'#f4a521':'#12855f')});
-    g.restore();g.restore();
-  }};
-}
-
 /* 4. mechanical keyboard typing itself */
 function keys(){
   const rows=['qwertyuiop','asdfghjkl','zxcvbnm'],text='practice a little every day ';
@@ -133,7 +111,7 @@ function net(){
   }};
 }
 
-const scenes={heat,park,ledger,keys,net},live=new Set();
+const scenes={heat,park,keys,net},live=new Set();
 for(const c of document.querySelectorAll('canvas[data-art]')){
   const g=c.getContext('2d'),s=scenes[c.dataset.art](),it={c,g,s,w:0,h:0,on:false};
   it.render=t=>{const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const r=Math.min(devicePixelRatio||1,2);

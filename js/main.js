@@ -18,7 +18,7 @@ q.oninput=()=>{
   const v=q.value.trim().toLowerCase(); out.textContent=''; if(!v)return;
   const hits=(window.INDEX||[]).filter(r=>(r[0]+' '+r[2]).toLowerCase().includes(v)).slice(0,12);
   for(const [t,u] of hits){const a=d.createElement('a');a.href=root+u;a.textContent=t;out.append(a)}
-  if(!hits.length)out.textContent='No matches. Try a project name or a tool such as Python.';
+  if(!hits.length)out.textContent='No matches. Try a project name.';
 };
 q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('a',out)?.click()}};
 

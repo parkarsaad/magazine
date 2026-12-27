@@ -1,9 +1,9 @@
 # SXN, the digital magazine
 
-A static site for Saad Parkar. No frameworks and no dependencies.
+A static site. No frameworks and no dependencies.
 
 ## Edit
-1. Change the words in `data/site.json` (add your email there to show it).
+1. Change the words in `data/site.json` (add email, GitHub or LinkedIn there to show them).
 2. Run `python3 build.py`. It rewrites the HTML pages and the search index.
 3. Commit everything.
 
