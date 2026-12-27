@@ -1,43 +1,94 @@
-(async()=>{
-const b=document.body,R=b.dataset.root,P=b.dataset.page,D="M80 15H20V50H80V85H20M120 15L180 85M180 15L120 85M220 85V15L280 85V15",H={"profile": ["Profile", "The person behind the record."], "work": ["Work", "Every project, documented."], "research": ["Research", "Questions, explorations and observations."], "technology": ["Technology", "Tools learned through use."], "journal": ["Journal", "Notes written while learning."], "timeline": ["Timeline", "Milestones, in order."], "experiments": ["Experiments", "Prototypes and creative code."], "archive": ["Archive", "Completed work and past records."], "contact": ["Contact", "Start a conversation."], "private": ["Private area", "Nothing private is stored here."]};
-const logo=`<svg class="logo" viewBox="0 0 300 100" role="img" aria-label="SXN"><path d="${D}"/></svg>`;
-const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-const url=n=>R+(n==='home'?'index.html':`pages/${n}.html`);
-const link=n=>`<a href="${url(n)}"${n===P?' aria-current="page"':''}>${n==='home'?'Home':H[n][0]}</a>`;
-const nav=['home',...Object.keys(H)].map(link).join('');
-b.insertAdjacentHTML('afterbegin',`<div id="bar"></div><header><a href="${url('home')}">${logo}</a><button id="sb">Search</button><button id="mb" aria-expanded="false">Menu</button><nav>${nav}</nav></header><main></main><footer>${logo}<p>A personal perspective. A documented journey.</p><nav>${nav}</nav><p>Contact and social links: to be added.</p><p>Privacy: this site sets no cookies and runs no analytics. It is hosted on GitHub Pages, which may log visits.</p><p>© ${new Date().getFullYear()} SXN</p></footer><button id="top">Back to top</button><dialog><input type="search" placeholder="Search SXN" aria-label="Search SXN"><div></div><button>Close</button></dialog>`);
-const $=s=>document.querySelector(s),names=['projects','profile','research','technology','journal','timeline','experiments','archive'];
-const data={};
-await Promise.all(names.map(async n=>{try{data[n]=await(await fetch(`${R}data/${n}.json`)).json()}catch{data[n]=[]}}));
-const href=(e,n)=>n==='projects'?`${R}projects/${e.id}.html`:`${url(n)}#${e.id}`;
-const story=(e,n)=>`<article id="${esc(e.id)}" data-tags="${esc(e.tags.join('|'))}"><h3>${n==='projects'?`<a href="${href(e,n)}">${esc(e.title)}</a>`:esc(e.title)}</h3><p>${esc(e.description)}</p><small>${esc([e.category,e.date].filter(Boolean).join(', '))}</small>${e.cover?`<img src="${R+esc(e.cover)}" alt="" loading="lazy">`:''}</article>`;
-const list=(n,a=data[n])=>a.length?a.map(e=>story(e,n)).join(''):'<p class="empty">No entries published yet.</p>';
-const m=$('main'),pr=data.projects.find(e=>e.id===P);
-if(P==='home'){m.innerHTML=`<section class="cover"><h1>A documented journey</h1><p>SXN records one person’s technical work, research, ideas and development.</p></section><section class="split"><h2>Featured</h2><div class="list">${list('projects',data.projects.filter(e=>e.featured))}</div></section><section class="split"><h2>Current focus</h2><div>${list('research',data.research.filter(e=>e.featured))}</div></section><section class="split"><h2>From the archive</h2><div>${list('archive',data.archive.slice(0,4))}</div></section>`}
-else if(pr){m.innerHTML=`<h1>${esc(pr.title)}</h1><p>${esc(pr.description)}</p>`+['Introduction','Problem statement','Objectives','Research','Architecture','Technology stack','Development stages','Team contributions','Screenshots','Challenges','Results','Future development'].map((s,i)=>`<details${i?'':' open'}><summary>${s}</summary><p>${esc(pr.content[s]||'To be documented.')}</p></details>`).join('')}
-else{const n=P==='work'?'projects':P;m.innerHTML=`<h1>${H[P][0]}</h1><p class="lede">${H[P][1]}</p>`;
-if(P==='private')m.innerHTML+='<p>GitHub Pages serves every file publicly, so there is no password or hidden content. Keep private records out of this repository.</p>';
-else if(P==='contact')m.innerHTML+='<p>Email and social links will be listed here.</p>';
-else{const tags=[...new Set(data[n].flatMap(e=>e.tags))];m.innerHTML+=(tags.length>1?`<div class="tags">${['All',...tags].map(t=>`<button data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'')+`<div class="list ${P}">${list(n)}</div>`}}
-m.onclick=e=>{const t=e.target.dataset.t;if(t)m.querySelectorAll('article').forEach(a=>a.hidden=t!=='All'&&!a.dataset.tags.split('|').includes(t))};
-$('#mb').onclick=e=>e.target.setAttribute('aria-expanded',b.classList.toggle('menu'));
-const d=$('dialog'),q=d.querySelector('input');
-$('#sb').onclick=()=>d.showModal();d.querySelector('button').onclick=()=>d.close();
-q.oninput=()=>{const v=q.value.toLowerCase().trim();d.querySelector('div').innerHTML=!v?'':names.flatMap(n=>data[n].filter(e=>[e.title,e.description,...e.tags].join(' ').toLowerCase().includes(v)).map(e=>`<a href="${href(e,n)}">${esc(e.title)}</a>`)).join('')||'<p>No matches. Try another word.</p>'};
-$('#top').onclick=()=>scrollTo(0,0);
-addEventListener('scroll',()=>$('#bar').style.width=scrollY/(document.documentElement.scrollHeight-innerHeight||1)*100+'%');
-if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
-if(P==='home'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('sxn')){sessionStorage.setItem('sxn',1);intro()}
-function intro(){
-b.insertAdjacentHTML('beforeend','<div id="intro"><canvas></canvas><p>A personal perspective. A documented journey.</p><button>Skip intro</button></div>');
-const o=$('#intro'),c=o.querySelector('canvas'),x=c.getContext('2d'),W=c.width=innerWidth,h=c.height=innerHeight,s=Math.min(W*.8,600)/300;
-const t=document.createElement('canvas');t.width=300;t.height=100;const y=t.getContext('2d');y.lineWidth=12;y.stroke(new Path2D(D));
-const px=y.getImageData(0,0,300,100).data,pts=[],g=W<700?5:4;
-for(let i=0;i<300;i+=g)for(let j=0;j<100;j+=g)if(px[(j*300+i)*4+3]>128){const side=Math.random()<.5;pts.push({x:side?(Math.random()<.5?0:W):Math.random()*W,y:side?Math.random()*h:(Math.random()<.5?0:h),tx:W/2+(i-150)*s,ty:h/2+(j-50)*s,d:Math.random()*600,k:(Math.random()-.5)*200})}
-let start,done;const end=()=>{if(done)return;done=1;o.classList.add('open');setTimeout(()=>o.remove(),900)};
-o.querySelector('button').onclick=end;
-requestAnimationFrame(function f(now){start??=now;const e=now-start;x.clearRect(0,0,W,h);x.fillStyle='#F3F0E9';
-if(e>2600){x.shadowColor='#fff';x.shadowBlur=8;o.classList.add('tag')}
-for(const p of pts){const u=Math.min(1,Math.max(0,(e-p.d)/2000)),z=1-(1-u)**3;x.fillRect(p.x+(p.tx-p.x)*z+Math.sin(z*Math.PI)*p.k,p.y+(p.ty-p.y)*z,2.5,2.5)}
-if(e>4500)end();if(!done)requestAnimationFrame(f)})}
+(()=>{
+const d=document, html=d.documentElement, $=(s,c=d)=>c.querySelector(s), $$=(s,c=d)=>[...c.querySelectorAll(s)];
+const root=d.body.dataset.root;
+const calm=()=>html.classList.contains('still');
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+$$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());
+
+// menu
+const burger=$('.burger');
+const menu=open=>{d.body.classList.toggle('menu',open);burger.setAttribute('aria-expanded',open)};
+burger.onclick=()=>menu(!d.body.classList.contains('menu'));
+addEventListener('keydown',e=>e.key==='Escape'&&menu(false));
+
+// search
+const box=$('.search'), q=$('input',box), out=$('.results',box);
+$('[data-search]').onclick=()=>{menu(false);box.showModal();q.focus()};
+q.oninput=()=>{
+  const v=q.value.trim().toLowerCase(); out.textContent=''; if(!v)return;
+  const hits=(window.INDEX||[]).filter(r=>(r[0]+' '+r[2]).toLowerCase().includes(v)).slice(0,12);
+  for(const [t,u] of hits){const a=d.createElement('a');a.href=root+u;a.textContent=t;out.append(a)}
+  if(!hits.length)out.textContent='No matches. Try a project name or a tool such as Python.';
+};
+q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('a',out)?.click()}};
+
+// pause animation
+const still=$('[data-still]');
+const paint=()=>{const on=html.classList.contains('still');still.setAttribute('aria-pressed',on);still.textContent=on?'Play animation':'Pause animation'};
+still.onclick=()=>{html.classList.toggle('still');try{localStorage.setItem('sxn-still',html.classList.contains('still')?'1':'0')}catch{}paint();size();dispatchEvent(new Event('motionchange'))};
+paint();
+
+// reveal on scroll
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+$$('.rv,.timeline .stop').forEach(e=>io.observe(e));
+
+// the magazine
+const mag=$('.mag'), stage=$('.stage');
+if(mag){
+  const toggles=$$('[data-open]');
+  toggles.forEach(b=>b.addEventListener('click',()=>{
+    const open=mag.classList.toggle('open');
+    $('.actions [data-open]').textContent=open?'Close the issue':'Open the issue';
+    $('.actions [data-open]').setAttribute('aria-pressed',open);
+    if(open&&b.closest('.intro')&&innerWidth<900)stage.scrollIntoView({block:'center'});
+  }));
+  stage.addEventListener('pointermove',e=>{
+    if(calm()||e.pointerType==='touch')return;
+    const r=stage.getBoundingClientRect(), x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+    mag.style.setProperty('--rx',x*(mag.classList.contains('open')?6:22)+'deg');
+    mag.style.setProperty('--ry',-y*12+'deg');
+    mag.style.setProperty('--gx',50-x*140+'%');
+  });
+  stage.addEventListener('pointerleave',()=>['--rx','--ry','--gx'].forEach(p=>mag.style.removeProperty(p)));
+}
+
+// scroll-linked motion
+const reel=$('.reel'), track=$('.reel .track'), bar=$('.progress'), line=$('.timeline'), spine=$('.spine'), stretch=$$('[data-stretch]');
+let travel=0;
+function size(){
+  if(!reel)return;
+  track.style.removeProperty('--x');
+  travel=Math.max(0,track.scrollWidth-innerWidth);
+  reel.style.setProperty('--h',travel+innerHeight+'px');
+  update();
+}
+function update(){
+  const max=html.scrollHeight-innerHeight;
+  bar.style.transform=`scaleX(${max>0?scrollY/max:0})`;
+  if(calm())return;
+  if(reel){const p=clamp(-reel.getBoundingClientRect().top/(travel||1));track.style.setProperty('--x',-p*travel+'px')}
+  if(line){const r=line.getBoundingClientRect();spine.style.setProperty('--p',clamp((innerHeight*.65-r.top)/r.height))}
+  for(const el of stretch){
+    if(el.matches('.hero h1')){el.style.setProperty('--s',1-clamp(scrollY/innerHeight));continue}
+    const r=el.getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight)continue;
+    el.style.setProperty('--s',clamp((innerHeight-r.top)/(innerHeight*.6)));
+  }
+}
+let tick=0; addEventListener('scroll',()=>{if(!tick){tick=1;requestAnimationFrame(()=>{tick=0;update()})}},{passive:true});
+addEventListener('resize',size); d.fonts.ready.then(size); size();
+// keyboard users: bring a focused feature into view above the stack
+$$('.spread a').forEach(a=>a.addEventListener('focus',()=>a.matches(':focus-visible')&&a.closest('.spread').scrollIntoView({block:'nearest'})));
+
+// cursor ring and magnetic buttons (mouse only)
+if(matchMedia('(pointer:fine)').matches){
+  const c=d.createElement('div');c.className='cursor';c.setAttribute('aria-hidden','true');d.body.append(c);
+  let x=0,y=0,cx=0,cy=0,run=false;
+  const follow=()=>{cx+=(x-cx)*.22;cy+=(y-cy)*.22;c.style.translate=`${cx}px ${cy}px`;run=Math.abs(x-cx)+Math.abs(y-cy)>.3;if(run)requestAnimationFrame(follow)};
+  addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;c.classList.toggle('on',!calm());c.classList.toggle('big',!!e.target.closest('a,button,summary'));if(!run){run=true;follow()}});
+  html.addEventListener('pointerleave',()=>c.classList.remove('on'));
+  $$('.magnet').forEach(m=>{
+    m.addEventListener('pointermove',e=>{if(calm())return;const r=m.getBoundingClientRect();m.style.translate=`${(e.clientX-r.left-r.width/2)*.2}px ${(e.clientY-r.top-r.height/2)*.35}px`});
+    m.addEventListener('pointerleave',()=>m.style.translate='');
+  });
+}
 })();

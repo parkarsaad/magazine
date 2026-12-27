@@ -1,15 +1,17 @@
-# SXN
-A personal perspective. A documented journey.
+# SXN, the digital magazine
 
-## Run and deploy
-Preview: `python3 -m http.server`. Deploy: Settings > Pages > Deploy from a branch > main, root.
+A static site for Saad Parkar. No frameworks and no dependencies.
 
-## Editing
-Add entries to `data/*.json` (copy the fields in projects.json). Project sections go in `content`, keyed by section name. A new project also needs a copy of a file in `projects/` with its `data-page` and title changed. Visibility flags are not security.
+## Edit
+1. Change the words in `data/site.json` (add your email there to show it).
+2. Run `python3 build.py`. It rewrites the HTML pages and the search index.
+3. Commit everything.
 
-## Design notes
-Based on general knowledge of the references; the sites were not reviewed for this build.
-- Useful: large serif hierarchy, asymmetric grids, generous space, ruled dividers.
-- Interaction: quiet page transitions, search, filtering, one memorable opening.
-- Avoid: identical card rows, heavy motion, decorative effects.
-- In SXN: monochrome tokens, a lead story over uneven columns, motion mainly in the intro.
+Do not edit the generated `.html` files by hand; the next build replaces them.
+
+## Preview and publish
+`python3 -m http.server`, then open http://localhost:8000.
+GitHub Pages: Settings > Pages > Deploy from a branch > `main`, root.
+
+The artwork on the site is illustration and simulation, not project data.
+Fonts: Bricolage Grotesque and Newsreader (licences in `assets/fonts`).
