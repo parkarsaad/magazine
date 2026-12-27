@@ -14,4 +14,9 @@ Do not edit the generated `.html` files by hand; the next build replaces them.
 GitHub Pages: Settings > Pages > Deploy from a branch > `main`, root.
 
 The artwork on the site is illustration and simulation, not project data.
+
+## Game
+Source is `src/game.js`. After changing it, rebuild `js/game.bundle.js`:
+`npm i three esbuild && npx esbuild src/game.js --bundle --minify --format=iife --legal-comments=eof --outfile=js/game.bundle.js`
+It uses three.js (MIT, see `js/LICENSE-three.txt`).
 Fonts: Bricolage Grotesque and Newsreader (licences in `assets/fonts`).

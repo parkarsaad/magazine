@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).parent
 S = json.loads((ROOT / "data/site.json").read_text(encoding="utf-8"))
 P = S["projects"]
 e = html.escape
-NAV = [("work","Work"),("profile","Profile"),("journey","Journey"),("research","Research"),("technology","Technology"),("experiments","Lab"),("contact","Contact")]
+NAV = [("work","Work"),("profile","Profile"),("journey","Journey"),("research","Research"),("technology","Technology"),("game","Game"),("contact","Contact")]
 DISPLAY_NOTE = {"heat":"Illustrative heat field, not project data","park":"Simulated car park. Click a bay to park or leave","keys":"Illustration, not a screenshot","net":"Abstract illustration, not a screenshot"}
 
 def art(p, cls="", note=True):
@@ -102,12 +102,12 @@ home = f'''<section class="hero">
   <div class="intro">
     <h1 data-stretch>{split("A documented journey")}</h1>
     <p class="lede rv">SXN records one person’s technical work, research, ideas and development.</p>
-    <p class="actions rv"><button class="btn magnet" data-open aria-pressed="false">Open the issue</button><a class="btn ghost magnet" href="pages/work.html">See the work</a></p>
+    <p class="actions rv"><button class="btn magnet" data-open aria-pressed="false">Open the issue</button><a class="btn ghost magnet" href="pages/work.html">See the work</a><a class="btn ghost magnet" href="pages/game.html">Play the game</a></p>
   </div>
   <div class="stage">
     <div class="mag">
       <div class="block" aria-hidden="true"></div>
-      <div class="inside"><h2>Inside this issue</h2><ol>{toc}</ol><p><a href="pages/journey.html">Journey</a></p><p><a href="pages/experiments.html">Play in the lab</a></p></div>
+      <div class="inside"><h2>Inside this issue</h2><ol>{toc}</ol><p><a href="pages/journey.html">Journey</a></p><p><a href="pages/game.html">Play Night Run</a></p></div>
       <div class="leaf">
         <button class="front" data-open aria-label="Open or close the magazine">
           <canvas data-art="heat" data-cover></canvas>
@@ -145,13 +145,26 @@ page("pages/research.html","Research | SXN","Research", head("Research","Questio
 sk = "".join(f'<section class="shelf"><div><h2>{e(t)}</h2><p>{e(d)}</p></div><ul class="keys">'+"".join(f'<li class="rv" style="--i:{j}">{e(x)}</li>' for j,x in enumerate(items))+'</ul></section>' for t,d,items in S["skills"])
 page("pages/technology.html","Technology | SXN","Technology", head("Technology","Tools learned through use.")+(sk or empty()),"technology")
 
-lab = f'''{head("The lab","Small things to play with. They are built for this site and are separate from the projects themselves.")}
-<section class="toy" style="--c:#7b4dff"><h2>Typing test</h2><p>Type the line below. Your speed and accuracy update as you go.</p>
-<div class="typer"><p class="target" id="target"></p><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type the line shown above" placeholder="Start typing here"><p class="score" aria-live="polite"><span><b id="wpm">0</b> words per minute</span><span><b id="acc">100</b>% accuracy</span><button class="tool" id="again">New line</button></p></div></section>
-<section class="toy" style="--c:#f4c20d"><h2>Car park</h2><p>Cars come and go. Click a bay to change it yourself.</p><p class="score"><span><b id="free">0</b> bays free</span></p>{art(P[1],"big",False)}</section>
-<section class="toy" style="--c:#ff5a1f"><h2>Heat painter</h2><p>Move across the map to add warmth and watch it spread out again. This is a toy, not real temperature data.</p>{art(P[0],"big",False)}</section>
-<script src="../js/lab.js" defer></script>'''
-page("pages/experiments.html","Lab | SXN","Interactive experiments", lab,"experiments")
+game = '''<section class="arena">
+<h1 class="sr">SXN Night Run</h1>
+<div id="game">
+  <canvas id="view" tabindex="0" aria-label="SXN Night Run, a 3D driving game"></canvas>
+  <div class="hud" aria-hidden="true">
+    <div class="hl"><b id="score">0</b><span>score</span><span><i id="dist">0.00</i> km</span><span>best <i id="best">0</i></span></div>
+    <div class="hr"><span id="lives">●●●</span></div>
+    <div class="hb"><b id="speed">0</b><span>km/h</span><div class="bar"><div id="nitro"></div></div><span>nitro</span></div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div class="gbar"><button id="pause">Pause</button><button id="mute">Sound on</button><button id="full">Full screen</button></div>
+  <div class="pads"><div><button data-hold="left" aria-label="Steer left">◀</button><button data-hold="right" aria-label="Steer right">▶</button></div><div><button data-hold="down">Brake</button><button data-hold="boost">Nitro</button></div></div>
+  <div id="panel"><h2 id="ptitle">Night Run</h2><p id="ptext">Weave through traffic, shave past cars to charge your nitro, and hit the yellow ramps. You have three lives.</p>
+    <button id="play" class="btn">Start engine</button>
+    <p class="how">Arrows or WASD to drive. Space for nitro. P to pause. On a phone, use the buttons.</p></div>
+</div>
+</section>
+<noscript><p class="band">The game needs JavaScript.</p></noscript>
+<script src="../js/game.bundle.js" defer></script>'''
+page("pages/game.html","Night Run | SXN","Play SXN Night Run, a 3D driving game", game,"game")
 
 channels = "".join(f'<a class="channel rv" href="{e(u)}"><b>{n}</b><span>{e(u.replace("mailto:","").replace("https://",""))}</span></a>' for n,u in [("Email","mailto:"+S["email"] if S["email"] else ""),("LinkedIn",S["linkedin"]),("GitHub",S["github"])] if u)
 page("pages/contact.html","Contact | SXN","Get in touch", head("Contact","Start a conversation.")+
