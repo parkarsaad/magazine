@@ -8,6 +8,7 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {makeCar,makeCockpit,drawCluster,drawRadar,glass,rubber,alloy,trim,BRAKE} from './cars.js';
+import {MAPS,BEND,createWorlds} from './maps.js';
 
 const $=id=>document.getElementById(id);
 const wrap=$('game'), canvas=$('view');
@@ -75,14 +76,14 @@ Object.assign(key.shadow.camera,{left:-20,right:20,top:30,bottom:-30,near:1,far:
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,.02).texture;pm.dispose()}
 
 /* ---------- road and ground ---------- */
-const flat=(w,l,mat,y=0,x=0,z=-ROAD_L/2+40)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m};
+const flat=(w,l,mat,y=0,x=0,z=-ROAD_L/2+40)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l,1,120),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m};
 const roadMat=new THREE.MeshStandardMaterial({map:roadMap,roughnessMap:wetMap,roughness:.85,metalness:.3,envMapIntensity:.75,normalMap:asphaltN,normalScale:new THREE.Vector2(.7,.7)});
 flat(ROAD_W,ROAD_L,roadMat).receiveShadow=true;
 const grassMap=tex(512,512,(g,w,h)=>{speckle(g,w,h,'#35402a',16000,.2);for(let i=0;i<2500;i++){g.strokeStyle=`hsl(${rnd(60,110)} ${rnd(18,40)}% ${rnd(14,34)}%)`;const x=rnd(0,w),y=rnd(0,h);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-3,3),y-rnd(3,9));g.stroke()}},32,ROAD_L/16);
 const groundMat=new THREE.MeshStandardMaterial({map:grassMap,roughness:1});
 flat(500,ROAD_L,groundMat,-.06).receiveShadow=true;
 const gravel=tex(128,512,(g,w,h)=>speckle(g,w,h,'#4a4742',5000,.35),1,ROAD_L/12);
-for(const x of[-10.1,10.1])flat(2.2,ROAD_L,new THREE.MeshStandardMaterial({map:gravel,roughness:1}),-.02,x);
+for(const x of[-10.1,10.1]){const side=flat(2.2,ROAD_L,new THREE.MeshStandardMaterial({map:gravel,roughness:1}),-.02,x);(gravel.userData.meshes||=[]).push(side)}
 const glow=(color,size,opacity=1)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,opacity,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.set(size,size,1);return s};
 const pool=(color,w,l,opacity)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshBasicMaterial({map:glowTex,color,opacity,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.rotation.x=-Math.PI/2;return m};
 
@@ -92,8 +93,8 @@ const loop=(obj,span=ROAD_L)=>{scene.add(obj);movers.push({obj,span});return obj
 const std=o=>new THREE.MeshStandardMaterial(o);
 const railMat=std({color:0x9aa0a8,metalness:.9,roughness:.38});
 const concrete=std({map:tex(256,64,(g,w,h)=>speckle(g,w,h,'#8b8a86',2500,.25),ROAD_L/4,1),roughness:.95});
-for(const x of[-9.6,9.6]){for(const y of[.62,.9]){const r=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,ROAD_L),railMat);r.position.set(x,y,-ROAD_L/2+40);r.castShadow=true;scene.add(r)}
-  const base=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,ROAD_L),concrete);base.position.set(x+Math.sign(x)*.25,.15,-ROAD_L/2+40);base.receiveShadow=true;scene.add(base)}
+for(const x of[-9.6,9.6]){for(const y of[.62,.9]){const r=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,ROAD_L,1,1,120),railMat);r.position.set(x,y,-ROAD_L/2+40);r.castShadow=true;scene.add(r)}
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,ROAD_L,1,1,120),concrete);base.position.set(x+Math.sign(x)*.25,.15,-ROAD_L/2+40);base.receiveShadow=true;scene.add(base)}
 // things that repeat at a fixed spacing are one mesh that scrolls by one spacing and wraps
 const strips=[];
 const at=(geo,x,y,z)=>{const g=geo.index?geo.toNonIndexed():geo.clone();g.translate(x,y,z);return g};
@@ -147,19 +148,16 @@ for(let i=0;i<RAIN;i++){const x=rnd(-30,30),y=rnd(0,22),z=rnd(-70,14);rainPos.se
 const rain=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(rainPos,3)),new THREE.LineBasicMaterial({color:0x9fc4ff,transparent:true,opacity:0}));
 rain.frustumCulled=false;scene.add(rain);
 const C=h=>new THREE.Color(h);
-const ZONES=[
-  {name:'Neon City',top:C(0x050b1c),mid:C(0x12213f),low:C(0x3a3f5c),sun:C(0x8793b4),fog:C(0x1b2236),hemi:C(0x9db0d8),key:C(0xbccbf0),cloudCol:C(0x252c44),cloud:.38,k:1.5,stars:1,rain:.0,rough:.82},
-  {name:'Sunset Mile',top:C(0x3566a8),mid:C(0x93a6c4),low:C(0xf0b37a),sun:C(0xffd59a),fog:C(0xb9987f),hemi:C(0xdbe6ff),key:C(0xffc58a),cloudCol:C(0xf6d5bd),cloud:.5,k:3.2,stars:0,rain:0,rough:1},
-  {name:'Storm Run',top:C(0x0b1016),mid:C(0x1c252e),low:C(0x414c57),sun:C(0x0a1018),fog:C(0x27303a),hemi:C(0x93a5ba),key:C(0xaebfd2),cloudCol:C(0x39434e),cloud:.95,k:1.1,stars:0,rain:.55,rough:.4}];
-const now={...ZONES[0]};for(const k of['top','mid','low','sun','fog','hemi','key','cloudCol'])now[k]=ZONES[0][k].clone();
+let ZONES=MAPS.city.zones;
+const now={...ZONES[0]};for(const k of['top','mid','low','sun','fog','hemi','key','cloudCol','ground'])now[k]=ZONES[0][k].clone();
 let flash=0;const BLACK=new THREE.Color(0);
 function weather(z,dt){
   const a=1-Math.exp(-dt*.7);
-  for(const k of['top','mid','low','sun','fog','hemi','key','cloudCol'])now[k].lerp(z[k],a);
-  for(const k of['k','stars','rain','rough','cloud'])now[k]=lerp(now[k],z[k],a);
+  for(const k of['top','mid','low','sun','fog','hemi','key','cloudCol','ground'])now[k].lerp(z[k],a);
+  for(const k of['k','stars','rain','rough','cloud','snow','sand','fogNear','fogFar','lights'])now[k]=lerp(now[k],z[k],a);
   skyU.top.value.copy(now.top);skyU.mid.value.copy(now.mid);skyU.low.value.copy(now.low);skyU.sun.value.copy(now.sun);skyU.stars.value=now.stars;skyU.cloud.value=now.cloud;skyU.cloudCol.value.copy(now.cloudCol);skyU.time.value=clock;
   for(const r of ridges)r.m.material.color.copy(now.fog).lerp(BLACK,r.dark);
-  scene.fog.color.copy(now.fog);hemi.color.copy(now.hemi);key.color.copy(now.key);key.intensity=now.k;roadMat.roughness=now.rough;
+  scene.fog.color.copy(now.fog);scene.fog.near=now.fogNear;scene.fog.far=now.fogFar;hemi.groundColor.copy(now.ground);hemi.color.copy(now.hemi);key.color.copy(now.key);key.intensity=now.k;roadMat.roughness=now.rough;
   if(now.rain>.4&&Math.random()<dt*.22)flash=1;
   flash=Math.max(0,flash-dt*4);hemi.intensity=1+flash*5;rain.material.opacity=now.rain;rain.visible=now.rain>.02;
   if(rain.visible){for(let i=0;i<RAIN*6;i+=6){let fall=dt*26,go=dt*speed*.35;
@@ -259,6 +257,50 @@ function physics(dt){
     b.m.rotation.x+=b.w.x*dt;b.m.rotation.y+=b.w.y*dt;b.m.rotation.z+=b.w.z*dt;if(b.life<=0)b.m.visible=false}
 }
 
+/* ---------- maps: scenery, weather and road shape only ---------- */
+const worlds=createWorlds(scene,ROAD_L);
+const cityOnly=[...herds.map(h=>h.m),...strips.slice(2).map(t=>t.m),...ridges.map(r=>r.m),...gravel.userData.meshes];
+let map='city';try{const m=localStorage.getItem('sxn-map');if(MAPS[m])map=m}catch{}
+let lastLights=-1;
+function setMap(id){
+  map=id;try{localStorage.setItem('sxn-map',id)}catch{}
+  ZONES=MAPS[id].zones;zone=0;
+  const z=ZONES[0];for(const k in z)now[k]=z[k]?.isColor?z[k].clone():z[k];
+  worlds.desert.group.visible=id==='desert';worlds.mountain.group.visible=id==='mountain';
+  for(const m of cityOnly)m.visible=id==='city';
+  // only the city road is wet: by day the puddle map reads as pale blotches
+  const wet=id==='city';roadMat.roughnessMap=wet?wetMap:null;roadMat.metalness=wet?.3:.05;roadMat.envMapIntensity=wet?.75:.3;roadMat.needsUpdate=true;
+  worlds.dust.clear();lastLights=-1;
+  for(const b of document.querySelectorAll('[data-map]'))b.setAttribute('aria-pressed',b.dataset.map===id)}
+function scenery(dt){
+  const world=worlds[map],move=speed*dt,snowy=now.snow;
+  if(map==='city')BEND.value.set(0,0);
+  else{const bx=map==='mountain'?Math.sin(dist/150+.6)*.0017+Math.sin(dist/67)*.0004:Math.sin(dist/320+.8)*.00035;
+    const by=map==='mountain'?Math.sin(dist/110+1)*.0006:Math.sin(dist/140)*.00024;
+    BEND.value.set(damp(BEND.value.x,bx,2,dt),damp(BEND.value.y,by,2,dt))}
+  // ground for this map; snow settles over the grass and pines on the summit
+  const ground=map==='city'?grassMap:map==='desert'?world.ground:snowy>.5?world.snowGround:world.ground;
+  if(groundMat.map!==ground){groundMat.map=ground;groundMat.needsUpdate=true}
+  if(map!=='city')ground.offset.y=(ground.offset.y+move/20)%1;
+  if(map==='mountain'){world.slush.opacity=snowy;world.pineMat.color.setScalar(1+snowy*3.2)}
+  if(Math.abs(now.lights-lastLights)>.01){lastLights=now.lights;for(const c of[hero,...traffic.map(t=>t.car)]){const u=c.userData;u.beam.material.opacity=(c===hero?.3:.14)*now.lights;u.trail.visible=now.lights>.3}}
+  worlds.update(world,move);
+  const d=worlds.dust;d.mat.uniforms.scale.value=renderer.domElement.height*.9;
+  const rate=n=>{const v=n*dt;return(v|0)+(Math.random()<v%1?1:0)};
+  if(map==='desert'){
+    const tone=now.sand>.8?0xb88a52:0xd6ab72,hard=state==='play'&&(!!input.down||Math.abs(vx)>8),off=Math.abs(x)>6.4;
+    if(air===0&&speed>6)for(const sx of[-.98,.98]){const more=(hard?2:1)*(off?2:1)*(boost?1.5:1),side=Math.sign(sx);
+      for(let i=rate(speed*.5*more);i>0;i--)d.emit(x+sx+rnd(-.2,.2),rnd(.15,.4),2+rnd(0,.5),side*rnd(.4,3)-vx*.3,rnd(.8,hard||off?4.5:2.8),rnd(-3,3)-speed*.8,tone,rnd(.14,.3),rnd(.35,.8),rnd(.45,1),rnd(1.4,2.6),1.6);
+      for(let i=rate(speed*2.4*more);i>0;i--)d.emit(x+sx+rnd(-.18,.18),rnd(.08,.3),1.9+rnd(0,.4),side*rnd(-.6,2.6),rnd(1.5,hard||off?7:5),rnd(-2,2)-speed*.86,pick([0xf0c98a,0xc4925a,0x8e6234]),rnd(.7,1),rnd(.035,.09),rnd(.3,.8),0,12)}
+    for(const t of traffic){const p=t.car.position;if(p.z<-90||p.z>10)continue;for(let i=rate(16);i>0;i--)d.emit(p.x+rnd(-1,1),.3,p.z+t.car.userData.len/2,rnd(-1,1),rnd(.4,1.8),-t.v*.6,tone,.26,rnd(.7,1.4),rnd(.6,1.1),2.6,1)}
+    // wind-blown sand
+    for(let i=rate(now.sand*(now.sand>.8?320:45));i>0;i--){const storm=now.sand>.8;d.emit(rnd(-28,14),rnd(.05,storm?7:.5),rnd(-70,6),rnd(7,storm?22:12),rnd(-.3,.5),0,tone,storm?rnd(.1,.3):.22,storm?rnd(.3,2.6):rnd(.2,.55),rnd(.8,2),storm?.6:.2)}}
+  if(map==='mountain'){
+    for(let i=rate(snowy*420);i>0;i--)d.emit(rnd(-22,22),rnd(2,12),rnd(-60,8),rnd(-1.5,1.5),rnd(-3.4,-1.6),0,0xffffff,rnd(.5,.95),rnd(.05,.14),rnd(2,3.6));
+    if(air===0&&speed>12&&snowy>.3)for(const sx of[-.98,.98])for(let i=rate(speed*.5*snowy);i>0;i--)d.emit(x+sx,.2,1.8,sx*rnd(0,1.6),rnd(.5,2.4),rnd(-3,2)-speed*.7,0xeef4fb,rnd(.2,.45),rnd(.35,.8),rnd(.3,.8),2.4,3)}
+  d.update(dt,move)}
+for(const b of document.querySelectorAll('[data-map]'))b.onclick=()=>{if(state==='paused')return;setMap(b.dataset.map);if(state==='over'){reset();state='menu';wrap.classList.remove('over');show('Night Run','Pick a map and start your engine.','Start engine')}};
+
 /* ---------- sound, all synthesised ---------- */
 let ac,master,engine,engine2,engGain,windGain,muted=false;
 function audio(){if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
@@ -282,7 +324,7 @@ function reset(){
   orbs.forEach((o,i)=>o.position.set(pick(LANES),1.1,-80-i*95));ramps.forEach((r,i)=>r.position.set(pick(LANES),0,-260-i*330))}
 function start(){audio();if(state!=='paused')reset();state='play';wrap.classList.add('playing');wrap.classList.remove('over');$('panel').hidden=true;canvas.focus({preventScroll:true})}
 function pause(){if(state!=='play')return;state='paused';show('Paused','Take a breath. Your run is waiting.','Resume')}
-function show(title,text,button){wrap.classList.remove('playing');$('panel').hidden=false;$('ptitle').textContent=title;$('ptext').textContent=text;$('play').textContent=button}
+function show(title,text,button){$('maps').hidden=state==='paused';wrap.classList.remove('playing');$('panel').hidden=false;$('ptitle').textContent=title;$('ptext').textContent=text;$('play').textContent=button}
 function over(){state='over';wrap.classList.add('over');const s=Math.round(score),record=s>best;if(record){best=s;try{localStorage.setItem('sxn-best',s)}catch{}}
   show(record?'New best run':'Run over',`${s.toLocaleString()} points over ${(dist/1000).toFixed(2)} km. Best: ${best.toLocaleString()}.`,'Drive again')}
 function crash(t){
@@ -332,7 +374,8 @@ function tick(ms){
   const raw=Math.min(.05,(ms-last)/1000);last=ms;
   if(!visible||document.hidden||state==='paused'){hum(false);return}
   bloom.strength=garage?.14:.42;bloom.threshold=garage?.97:.86;
-  if(garage){showroom(raw);return}
+  if(garage){BEND.value.set(0,0);worlds.dust.pts.visible=false;showroom(raw);return}
+  worlds.dust.pts.visible=true;
   // drop resolution, then bloom, if this device cannot keep up
   if(state==='play'){slowFrames=raw>.028?slowFrames+1:Math.max(0,slowFrames-2);if(slowFrames>90){slowFrames=0;if(ratio>1){ratio=1;resize()}else if(ratio>.75){ratio=.75;resize()}else{useBloom=false;high=false;$('gfx').textContent='Graphics: low'}}}
   slow=damp(slow,1,1.6,raw);const dt=raw*slow;clock+=dt;
@@ -423,7 +466,7 @@ function world(dt){
   roadMap.offset.y=(roadMap.offset.y+move/TILE)%1;wetMap.offset.y=(wetMap.offset.y+move/TILE/2)%1;
   grassMap.offset.y=(grassMap.offset.y+move/16)%1;gravel.offset.y=(gravel.offset.y+move/12)%1;asphaltN.offset.y=(asphaltN.offset.y+move/3)%1;
   for(const t of strips)t.m.position.z=(t.m.position.z+move)%t.period;
-  moveHerds(move);
+  moveHerds(move);scenery(dt);
   for(const m of movers){m.obj.position.z+=move;if(m.obj.position.z>40)m.obj.position.z-=m.span}
   weather(ZONES[zone],dt);
   const playing=state==='play';
@@ -472,6 +515,7 @@ function world(dt){
   $('lives').textContent='●'.repeat(Math.max(0,lives))+'○'.repeat(3-Math.max(0,lives));$('nitro').style.transform=`scaleX(${nitro})`;$('best').textContent=best.toLocaleString();
   wrap.classList.toggle('boosting',boost&&state==='play');
 }
-if(new URLSearchParams(location.search).has('debug')){window.__jump=d=>{dist=d;safe=1e9};window.__garage=(a,i)=>{enterGarage();orbit.a=a;orbit.idle=-1e9;inside=!!i};window.__leave=leaveGarage;window.__view=setView;window.__hit=()=>{safe=0;traffic[0].car.position.set(x,0,-5);traffic[0].v=10}}
-if(new URLSearchParams(location.search).has('debug'))window.__run=()=>({state,speed,dist,score,lives,nitro,x,air,calls:renderer.info.render.calls});
-reset();state='menu';document.fonts.ready.then(()=>requestAnimationFrame(tick));
+if(new URLSearchParams(location.search).has('debug')){window.__jump=d=>{dist=d;safe=1e9};window.__garage=(a,i)=>{enterGarage();orbit.a=a;orbit.idle=-1e9;inside=!!i};window.__leave=leaveGarage;window.__view=setView;window.__map=setMap;window.__hit=()=>{safe=0;traffic[0].car.position.set(x,0,-5);traffic[0].v=10}}
+if(new URLSearchParams(location.search).has('debug'))window.__run=()=>({state,speed,dist,score,lives,nitro,x,air,bend:[BEND.value.x,BEND.value.y],calls:renderer.info.render.calls});
+scene.traverse(o=>o.frustumCulled=false);
+setMap(map);reset();state='menu';document.fonts.ready.then(()=>requestAnimationFrame(tick));

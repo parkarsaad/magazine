@@ -242,4 +242,11 @@ body:has(#game.playing) .cursor{display:none}
 #paints{display:flex;gap:.55rem;align-items:center}#paints button{width:32px;height:32px;border-radius:50%;border:2px solid rgb(255 255 255/.35);cursor:pointer}#paints button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #e8202f}
 #look,#leave{font:600 .9rem Display,sans-serif;color:#fff;background:transparent;border:1px solid rgb(255 255 255/.3);border-radius:8px;padding:.45rem .9rem;cursor:pointer}
 #garage .hint{position:absolute;bottom:.6rem;left:0;right:0;margin:auto;text-align:center;font-size:.85rem;opacity:.6}
+/* map picker */
+#maps{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}#maps[hidden]{display:none}
+#maps button{font-family:Display,sans-serif;color:#fff;width:11.5rem;text-align:left;border:1px solid rgb(255 255 255/.28);border-radius:10px;padding:.7rem .9rem;cursor:pointer;background:linear-gradient(150deg,#1b2440,#0a0d18);transition:translate .25s,border-color .25s}
+#maps [data-map=desert]{background:linear-gradient(150deg,#b97a3c,#4a2a12)}#maps [data-map=mountain]{background:linear-gradient(150deg,#4f7690,#152732)}
+#maps b{display:block;font-size:1.25rem}#maps span{font-size:.78rem;opacity:.85}#maps button:hover{translate:0 -3px}#maps [aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #e8202f}
+@media(max-width:600px){#maps{gap:.4rem}#maps button{width:6.4rem;padding:.5rem}#maps b{font-size:1rem}#maps span{display:none}}
+@media(max-height:700px){#panel{gap:.6rem}#panel h2{font-size:clamp(2.6rem,7vw,4rem)}#panel .how{display:none}}
 .arena~* .giant{display:none}
