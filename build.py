@@ -155,11 +155,14 @@ game = '''<section class="arena">
     <div class="hb"><div id="dial"><b id="speed">0</b><span>km/h</span></div><div class="bar"><div id="nitro"></div></div><span>nitro</span></div>
   </div>
   <div id="toast" role="status"></div>
-  <div class="gbar"><button id="pause">Pause</button><button id="mute">Sound on</button><button id="gfx">Graphics: high</button><button id="full">Full screen</button></div>
+  <div class="gbar"><button id="pause">Pause</button><button id="mute">Sound on</button><button id="gfx">Graphics: high</button><button id="cam">View: chase</button><button id="full">Full screen</button></div>
   <div class="pads"><div><button data-hold="left" aria-label="Steer left">◀</button><button data-hold="right" aria-label="Steer right">▶</button></div><div><button data-hold="down">Brake</button><button data-hold="boost">Nitro</button></div></div>
+  <div id="garage" hidden><div class="title"><h2>SXN Apex</h2><p id="pname">Cobalt</p></div>
+    <div class="dock"><div id="paints" role="group" aria-label="Paint colour"></div><button id="look">Sit inside</button><button id="leave">Back</button></div>
+    <p class="hint">Drag to look around</p></div>
   <div id="panel"><h2 id="ptitle">Night Run</h2><p id="ptext">Weave through traffic, shave past cars to charge your nitro, and hit the yellow ramps. You have three lives.</p>
-    <button id="play" class="btn">Start engine</button>
-    <p class="how">Arrows or WASD to drive. Space for nitro. P to pause. On a phone, use the buttons.</p></div>
+    <div class="choices"><button id="play" class="btn">Start engine</button><button id="togarage" class="btn ghost">Showroom</button></div>
+    <p class="how">Arrows or WASD to drive. Space for nitro. C changes the view. P to pause. On a phone, use the buttons.</p></div>
 </div>
 </section>
 <noscript><p class="band">The game needs JavaScript.</p></noscript>
