@@ -18,5 +18,7 @@ The artwork on the site is illustration and simulation, not project data.
 ## Game
 Source is `src/game.js`, `src/cars.js` and `src/maps.js`. After changing it, rebuild `js/game.bundle.js`:
 `npm i three esbuild && npx esbuild src/game.js --bundle --minify --format=iife --legal-comments=eof --outfile=js/game.bundle.js`
+
+Missions and unlockable paints are in `src/missions.js`. `sitemap.xml` and the page tags come from `build.py`; link preview images are in `assets/share/`.
 It uses three.js (MIT, see `js/LICENSE-three.txt`).
 Fonts: Bricolage Grotesque and Newsreader (licences in `assets/fonts`).

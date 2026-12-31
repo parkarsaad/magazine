@@ -10,6 +10,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {makeCar,makeCockpit,drawCluster,drawRadar,glass,rubber,alloy,trim,BRAKE} from './cars.js';
 import {MAPS,BEND,createWorlds} from './maps.js';
 
+import {MISSIONS,progress,complete,locked,hear,watch,save} from './missions.js';
 const $=id=>document.getElementById(id);
 const wrap=$('game'), canvas=$('view');
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
@@ -173,8 +174,9 @@ const flames=[-.54,.54].map(x=>{const f=glow(0x55b8ff,1.4,0);f.position.set(x,.4
 
 /* ---------- cockpit, paint and showroom: looks only ---------- */
 const cockpit=makeCockpit(hero.userData.paint);cockpit.group.visible=false;hero.add(cockpit.group);
-const PAINTS=[['Cobalt',0x1539d8],['Rosso',0xb80f1e],['Pearl',0xdfe3ea],['Graphite',0x24272e],['Racing green',0x0b5a41],['Solar',0xf09a00]];
+const PAINTS=[['Cobalt',0x1539d8],['Rosso',0xb80f1e],['Pearl',0xdfe3ea],['Graphite',0x24272e],['Racing green',0x0b5a41],['Solar',0xf09a00],...MISSIONS.map(m=>[m.paint,m.colour])];
 let paintAt=0;try{paintAt=(+localStorage.getItem('sxn-paint')||0)%PAINTS.length}catch{}
+if(!PAINTS[paintAt]||locked(PAINTS[paintAt][0]))paintAt=0;
 hero.userData.paint.color.set(PAINTS[paintAt][1]);
 let view='chase';try{view=localStorage.getItem('sxn-view')==='cockpit'?'cockpit':'chase'}catch{}
 const studio=new THREE.Scene();studio.background=new THREE.Color(0x07080b);studio.fog=new THREE.Fog(0x07080b,14,34);
@@ -274,6 +276,7 @@ function setMap(id){
   for(const b of document.querySelectorAll('[data-map]'))b.setAttribute('aria-pressed',b.dataset.map===id)}
 function scenery(dt){
   const world=worlds[map],move=speed*dt,snowy=now.snow;
+  if(state==='play')award(watch(map,dist,score));
   if(map==='city')BEND.value.set(0,0);
   else{const bx=map==='mountain'?Math.sin(dist/150+.6)*.0017+Math.sin(dist/67)*.0004:Math.sin(dist/320+.8)*.00035;
     const by=map==='mountain'?Math.sin(dist/110+1)*.0006:Math.sin(dist/140)*.00024;
@@ -317,14 +320,16 @@ function hum(on){if(!ac)return;const t=ac.currentTime,gear=(speed%17)/17;engine.
 let state='menu',speed=22,dist=0,score=0,combo=0,comboT=0,lives=3,nitro=.5,boost=false,air=0,vy=0,safe=0,shake=0,slow=1,zone=0,x=0,vx=0;
 let best=0;try{best=+localStorage.getItem('sxn-best')||0}catch{}
 const input={left:0,right:0,up:0,down:0,boost:0};
-const toast=(t,c='')=>{const e=$('toast');e.textContent=t;e.className='';void e.offsetWidth;e.className='show '+c};
+const toast=(t,c='')=>{const e=$('toast');e.textContent=t;e.className='';void e.offsetWidth;e.className='show '+c;if(state==='play')award(hear(t))};
+// announced a moment later so it does not cover the message that earned it
+function award(won){for(const m of won){save();setTimeout(()=>{toast(`Paint unlocked: ${m.paint}`,'zone');swatches()},1300)}}
 function reset(){
   speed=28;dist=0;score=0;combo=0;lives=3;nitro=.5;air=0;vy=0;safe=2;x=LANES[1];vx=0;zone=0;slow=1;
   traffic.forEach((t,i)=>{t.car.position.z=999;place(t,-55-i*26)});
   orbs.forEach((o,i)=>o.position.set(pick(LANES),1.1,-80-i*95));ramps.forEach((r,i)=>r.position.set(pick(LANES),0,-260-i*330))}
 function start(){audio();if(state!=='paused')reset();state='play';wrap.classList.add('playing');wrap.classList.remove('over');$('panel').hidden=true;canvas.focus({preventScroll:true})}
 function pause(){if(state!=='play')return;state='paused';show('Paused','Take a breath. Your run is waiting.','Resume')}
-function show(title,text,button){$('maps').hidden=state==='paused';wrap.classList.remove('playing');$('panel').hidden=false;$('ptitle').textContent=title;$('ptext').textContent=text;$('play').textContent=button}
+function show(title,text,button){save();$('maps').hidden=state==='paused';wrap.classList.remove('playing');$('panel').hidden=false;$('ptitle').textContent=title;$('ptext').textContent=text;$('play').textContent=button}
 function over(){state='over';wrap.classList.add('over');const s=Math.round(score),record=s>best;if(record){best=s;try{localStorage.setItem('sxn-best',s)}catch{}}
   show(record?'New best run':'Run over',`${s.toLocaleString()} points over ${(dist/1000).toFixed(2)} km. Best: ${best.toLocaleString()}.`,'Drive again')}
 function crash(t){
@@ -435,8 +440,12 @@ function leaveGarage(){
   garage=false;inside=false;scene.add(hero);pass.scene=scene;under.visible=shine.visible=true;hero.userData.beam.visible=hero.userData.trail.visible=true;
   cockpit.group.visible=false;hero.userData.rig.visible=true;hero.userData.body.children.forEach(o=>{if(o.isSprite)o.material.opacity=o.userData.o});for(const f of flames)f.visible=true;camera.fov=62;camera.updateProjectionMatrix();
   wrap.classList.remove('garage');$('garage').hidden=true;$('panel').hidden=false}
-function swatches(){const box=$('paints');box.textContent='';PAINTS.forEach(([name,c],i)=>{const b=document.createElement('button');b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' paint');b.setAttribute('aria-pressed',i===paintAt);
-  b.onclick=()=>{paintAt=i;hero.userData.paint.color.set(c);try{localStorage.setItem('sxn-paint',i)}catch{}swatches()};box.append(b)});$('pname').textContent=PAINTS[paintAt][0]}
+function swatches(){const box=$('paints');box.textContent='';PAINTS.forEach(([name,c],i)=>{const b=document.createElement('button'),need=locked(name);b.style.background='#'+c.toString(16).padStart(6,'0');b.setAttribute('aria-label',need?`${name} paint, locked: ${need.text}`:name+' paint');b.setAttribute('aria-pressed',i===paintAt);
+  if(need)b.className='locked';
+  b.onclick=()=>{if(need){$('pname').textContent=`${name} is locked. ${need.text}.`;return}paintAt=i;hero.userData.paint.color.set(c);try{localStorage.setItem('sxn-paint',i)}catch{}swatches()};box.append(b)});$('pname').textContent=PAINTS[paintAt][0]}
+function missionList(){$('mlist').replaceChildren(...MISSIONS.map(m=>{const li=document.createElement('li'),p=progress(m),far=m.id==='desert'||m.id==='mountain';if(complete(m))li.className='done';
+  li.innerHTML=`<i style="background:#${m.colour.toString(16).padStart(6,'0')}"></i><div><b>${m.title}</b><span>${m.text}</span><progress max="${m.goal}" value="${p}" aria-label="${m.title} progress"></progress></div><em>${complete(m)?m.paint+' unlocked':far?`${(p/1000).toFixed(1)} of 3 km`:`${p.toLocaleString()} of ${m.goal.toLocaleString()}`}</em>`;return li}))}
+$('tomissions').onclick=()=>{missionList();$('missions').showModal()};
 $('togarage').onclick=enterGarage;$('leave').onclick=leaveGarage;
 $('look').onclick=()=>{inside=!inside;orbit.a=2.55;orbit.h=.26;orbit.idle=0;$('look').textContent=inside?'See the outside':'Sit inside'};
 canvas.addEventListener('pointerdown',e=>{if(garage){orbit.drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}});

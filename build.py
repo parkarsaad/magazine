@@ -17,11 +17,25 @@ def split(text):
     words = " ".join(f'<span class="w"><span style="--i:{i}">{e(w)}</span></span>' for i,w in enumerate(text.split()))
     return f'<span class="sr">{e(text)}</span><span aria-hidden="true">{words}</span>'
 
+PAGES = []
+
 def page(path, title, desc, body, key="", theme=""):
     r = "../" * path.count("/")
     if path == "404.html": r = "/magazine/"
     nav = "".join(f'<a href="{r}pages/{k}.html"{" aria-current=page" if k==key else ""}>{n}</a>' for k,n in NAV)
     links = "".join(f'<a href="{e(u)}">{n}</a>' for n,u in [("Email","mailto:"+S["email"] if S["email"] else ""),("GitHub",S["github"]),("LinkedIn",S["linkedin"])] if u)
+    url = S["url"] + ("" if path == "index.html" else path)
+    name = pathlib.Path(path).stem
+    img = f"assets/share/{name}.jpg" if (ROOT/f"assets/share/{name}.jpg").exists() else "assets/og.png"
+    if path == "404.html":
+        share = '<meta name="robots" content="noindex">'
+    else:
+        PAGES.append(url)
+        share = f'''<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SXN">
+<meta property="og:url" content="{url}">
+<meta name="twitter:card" content="summary_large_image">'''
     doc = f'''<!doctype html>
 <html lang="en">
 <head>
@@ -31,12 +45,13 @@ def page(path, title, desc, body, key="", theme=""):
 <meta name="description" content="{e(desc)}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:image" content="{S["url"]}assets/og.png">
+<meta property="og:image" content="{S["url"]}{img}">
 <meta name="theme-color" content="#e9ebef">
+{share}
 <link rel="icon" href="{r}assets/logo/sxn.svg">
 <link rel="preload" href="{r}assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{r}css/style.css">
-<script>var s=null;try{{s=localStorage.getItem('sxn-still')}}catch(e){{}}if(s==='1'||(s===null&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still');document.documentElement.classList.add('js')</script>
+<script>var s=null;try{{s=localStorage.getItem('sxn-still')}}catch(e){{}}if(s==='1'||(s===null&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still');document.documentElement.classList.add('js');var t=null;try{{t=localStorage.getItem('sxn-theme')}}catch(e){{}}if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')</script>
 </head>
 <body data-root="{r}"{f' style="--accent:{theme}"' if theme else ""}>
 <a class="skip" href="#main">Skip to content</a>
@@ -44,6 +59,7 @@ def page(path, title, desc, body, key="", theme=""):
 <header class="top">
   <a class="brand" href="{r}index.html" aria-label="SXN home"><img src="{r}assets/logo/sxn.svg" alt="" width="34" height="34"><b>SXN</b></a>
   <nav aria-label="Main">{nav}</nav>
+  <button class="tool" data-theme aria-pressed="false">Dark</button>
   <button class="tool" data-search aria-label="Search the site">Search</button>
   <button class="tool burger" aria-expanded="false">Menu</button>
 </header>
@@ -130,20 +146,20 @@ home = f'''<section class="hero">
 page("index.html", "SXN, a documented journey", "A personal perspective. A documented journey.", home)
 
 # ---------- section pages ----------
-page("pages/work.html","Work | SXN","Projects on SXN", head("Work","Every project, documented.")+f'<section class="features">{spreads().replace("{r}","../")}</section>',"work")
+page("pages/work.html","Work | SXN","Projects on SXN: "+", ".join(p["title"] for p in P)+".", head("Work","Every project, documented.")+f'<section class="features">{spreads().replace("{r}","../")}</section>',"work")
 
 prof = "".join(f'<details class="topic rv"{" open" if i==0 else ""}><summary>{e(t)}</summary><div><p>{e(d)}</p></div></details>' for i,(t,d) in enumerate(S["profile"]))
-page("pages/profile.html","Profile | SXN","Profile", head("Profile","The person behind the record.")+f'<section class="band">{prof}</section>{motto()}',"profile")
+page("pages/profile.html","Profile | SXN","The person behind the SXN record.", head("Profile","The person behind the record.")+f'<section class="band">{prof}</section>{motto()}',"profile")
 
 track = f'<ol class="timeline"><span class="spine" aria-hidden="true"></span>{journey_track()}</ol>' if S["journey"] else empty()
-page("pages/journey.html","Journey | SXN","Milestones", head("Journey","Milestones, in order.")+track,"journey")
+page("pages/journey.html","Journey | SXN","Milestones on SXN, in order.", head("Journey","Milestones, in order.")+track,"journey")
 
 res = "".join(f'<details class="topic rv"><summary>{e(t)}</summary><div><p>{e(d)}</p></div></details>' for t,d in S["research"])
-page("pages/research.html","Research | SXN","Research", head("Research","Questions, explorations and observations.")+
+page("pages/research.html","Research | SXN","Questions, explorations and observations on SXN.", head("Research","Questions, explorations and observations.")+
  (f'<section class="band">{res}</section>' if res else empty())+f'<section class="band wide">{art(P[4])}</section>',"research")
 
 sk = "".join(f'<section class="shelf"><div><h2>{e(t)}</h2><p>{e(d)}</p></div><ul class="keys">'+"".join(f'<li class="rv" style="--i:{j}">{e(x)}</li>' for j,x in enumerate(items))+'</ul></section>' for t,d,items in S["skills"])
-page("pages/technology.html","Technology | SXN","Technology", head("Technology","Tools learned through use.")+(sk or empty()),"technology")
+page("pages/technology.html","Technology | SXN","Tools learned through use, on SXN.", head("Technology","Tools learned through use.")+(sk or empty()),"technology")
 
 game = '''<section class="arena">
 <h1 class="sr">SXN Night Run</h1>
@@ -160,18 +176,19 @@ game = '''<section class="arena">
   <div id="garage" hidden><div class="title"><h2>SXN Apex</h2><p id="pname">Cobalt</p></div>
     <div class="dock"><div id="paints" role="group" aria-label="Paint colour"></div><button id="look">Sit inside</button><button id="leave">Back</button></div>
     <p class="hint">Drag to look around</p></div>
+  <dialog id="missions" aria-labelledby="mhead"><h2 id="mhead">Missions</h2><p>Finish one to unlock a new paint.</p><ul id="mlist"></ul><form method="dialog"><button>Close</button></form></dialog>
   <div id="panel"><h2 id="ptitle">Night Run</h2><p id="ptext">Weave through traffic, shave past cars to charge your nitro, and hit the yellow ramps. You have three lives.</p>
     <div id="maps" role="group" aria-label="Choose a map"><button data-map="city"><b>City</b><span>Night highway and rain</span></button><button data-map="desert"><b>Desert</b><span>Dunes and sandstorms</span></button><button data-map="mountain"><b>Mountain</b><span>Winding pass and snow</span></button></div>
-    <div class="choices"><button id="play" class="btn">Start engine</button><button id="togarage" class="btn ghost">Showroom</button></div>
+    <div class="choices"><button id="play" class="btn">Start engine</button><button id="togarage" class="btn ghost">Showroom</button><button id="tomissions" class="btn ghost">Missions</button></div>
     <p class="how">Arrows or WASD to drive. Space for nitro. C changes the view. P to pause. On a phone, use the buttons.</p></div>
 </div>
 </section>
 <noscript><p class="band">The game needs JavaScript.</p></noscript>
 <script src="../js/game.bundle.js" defer></script>'''
-page("pages/game.html","Night Run | SXN","Play SXN Night Run, a 3D driving game", game,"game")
+page("pages/game.html","Night Run | SXN","A free 3D driving game in your browser, with city, desert and mountain maps.", game,"game")
 
 channels = "".join(f'<a class="channel rv" href="{e(u)}"><b>{n}</b><span>{e(u.replace("mailto:","").replace("https://",""))}</span></a>' for n,u in [("Email","mailto:"+S["email"] if S["email"] else ""),("LinkedIn",S["linkedin"]),("GitHub",S["github"])] if u)
-page("pages/contact.html","Contact | SXN","Get in touch", head("Contact","Start a conversation.")+
+page("pages/contact.html","Contact | SXN","Start a conversation with SXN.", head("Contact","Start a conversation.")+
  (f'<section class="channels">{channels}</section>' if channels else '<section class="band"><p class="pending rv">Email and social links will be listed here.</p></section>'),"contact")
 
 # ---------- project features ----------
@@ -191,4 +208,5 @@ idx = [[p["title"], f'projects/{p["id"]}.html', p["summary"]] for p in P]
 idx += [[t,"pages/profile.html",d] for t,d in S["profile"]]
 idx += [[n,f"pages/{k}.html",""] for k,n in NAV]
 (ROOT/"js/search-index.js").write_text("window.INDEX="+json.dumps(idx,ensure_ascii=False)+";\n",encoding="utf-8")
+(ROOT/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"  <url><loc>{u}</loc></url>\n" for u in PAGES)+"</urlset>\n",encoding="utf-8")
 print("built")

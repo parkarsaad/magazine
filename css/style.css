@@ -250,3 +250,24 @@ body:has(#game.playing) .cursor{display:none}
 @media(max-width:600px){#maps{gap:.4rem}#maps button{width:6.4rem;padding:.5rem}#maps b{font-size:1rem}#maps span{display:none}}
 @media(max-height:700px){#panel{gap:.6rem}#panel h2{font-size:clamp(2.6rem,7vw,4rem)}#panel .how{display:none}}
 .arena~* .giant{display:none}
+/* missions */
+#paints{flex-wrap:wrap;justify-content:center}#paints button.locked{opacity:.4;background-image:linear-gradient(45deg,transparent 44%,#fff 45% 55%,transparent 56%)!important}
+#garage .title{right:1rem}
+#missions{margin:auto;width:min(520px,92vw);max-height:88vh;overflow:auto;border:1px solid rgb(255 255 255/.18);border-radius:14px;padding:1.4rem;background:#12141c;color:#fff;font-family:Display,system-ui,sans-serif;touch-action:pan-y}
+#missions::backdrop{background:rgb(4 5 10/.7);backdrop-filter:blur(6px)}#missions h2{font-size:2rem}#missions>p{opacity:.7;margin-bottom:.6rem}
+#mlist{list-style:none}#mlist li{display:flex;gap:.9rem;align-items:center;padding:.8rem 0;border-bottom:1px solid #2b2f3f}#mlist i{flex:none;width:30px;height:30px;border-radius:50%}
+#mlist div{flex:1;min-width:0}#mlist b,#mlist span{display:block;line-height:1.3}#mlist span{font-size:.85rem;opacity:.75}#mlist progress{width:100%;height:6px;accent-color:#e8202f}#mlist em{font-size:.8rem;font-style:normal;text-align:right;width:6.5rem}
+#mlist .done em{color:#5ee6a8}
+#missions form button{margin-top:1rem;font:600 .95rem Display,sans-serif;background:#fff;color:#11141c;border:0;border-radius:99px;padding:.55rem 1.4rem;cursor:pointer}
+/* dark mode */
+html.dark{color-scheme:dark;--paper:#0d0f15;--sheet:#171a23;--ink:#eef0f6;--soft:#b0b6c8;--rule:#2d3242;--accent:#8c98ff}
+.dark body::after{opacity:.1;mix-blend-mode:screen}
+.dark .marquee,.dark .reel,.dark .back{background:#05060a;color:#fff}.dark .marquee{border-color:#2d3242}
+.dark .btn{color:#0d0f15}.dark .btn:hover{color:#0d0f15}.dark .btn.ghost{color:var(--ink)}.dark .btn.ghost:hover{color:#0d0f15}
+.dark .channel:hover,.dark .channel:focus-visible{color:#0d0f15}
+.dark .keys li{background:linear-gradient(#222634,#1a1d28);box-shadow:0 7px 0 #07080c,0 16px 20px -8px #000}
+.dark .inside{background:linear-gradient(90deg,#0b0c11,#171a23 12%)}.dark .verso{background:linear-gradient(270deg,#0b0c11,#171a23 14%)}
+.dark .block{background:repeating-linear-gradient(90deg,#aeb2bd 0 1px,#5b606e 1px 2px)}
+.top [data-theme]{min-width:4.2rem}
+@media(max-width:420px){.top{gap:.5rem}.top .tool{padding:.4rem .65rem;font-size:.82rem}.top [data-theme]{min-width:0}}
+@media(max-width:600px){#panel .how{display:none}#panel .choices{gap:.5rem}#panel .choices .btn{font-size:.92rem;padding:.6rem .9rem}}
