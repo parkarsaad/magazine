@@ -118,7 +118,7 @@ home = f'''<section class="hero">
   <div class="intro">
     <h1 data-stretch>{split("A documented journey")}</h1>
     <p class="lede rv">SXN records one person’s technical work, research, ideas and development.</p>
-    <p class="actions rv"><button class="btn magnet" data-open aria-pressed="false">Open the issue</button><a class="btn ghost magnet" href="pages/work.html">See the work</a><a class="btn ghost magnet" href="pages/game.html">Play the game</a></p>
+    <p class="actions rv"><button class="btn magnet" data-open aria-pressed="false">Open the issue</button><a class="btn ghost magnet" href="pages/work.html">See the work</a><a class="btn ghost magnet" href="pages/game.html">Play the game</a><button class="btn ghost magnet" data-film aria-haspopup="dialog">Watch the film</button></p>
   </div>
   <div class="stage">
     <div class="mag">
@@ -139,6 +139,7 @@ home = f'''<section class="hero">
     <div class="floor" aria-hidden="true"></div>
   </div>
 </section>
+<dialog class="film" aria-label="The SXN film"><video controls playsinline preload="none" poster="assets/film/poster.jpg" src="assets/film/sxn-film.mp4"></video><form method="dialog"><button class="tool">Close</button></form></dialog>
 {marquee()}
 <section class="features"><h2 class="title rv">The features</h2>{spreads().replace("{r}","")}</section>
 {motto()}

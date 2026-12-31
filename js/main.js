@@ -28,6 +28,14 @@ const shade=()=>{const on=html.classList.contains('dark');theme.textContent=on?'
 theme.onclick=()=>{html.classList.toggle('dark');try{localStorage.setItem('sxn-theme',html.classList.contains('dark')?'dark':'light')}catch{}shade()};
 shade();
 
+// the film plays only when asked for
+const film=$('.film');
+if(film){const v=$('video',film);
+  $('[data-film]').onclick=()=>{film.showModal();v.play().catch(()=>{})};
+  film.addEventListener('close',()=>v.pause());
+  film.addEventListener('click',e=>e.target===film&&film.close());
+}
+
 // pause animation
 const still=$('[data-still]');
 const paint=()=>{const on=html.classList.contains('still');still.setAttribute('aria-pressed',on);still.textContent=on?'Play animation':'Pause animation'};
