@@ -65,4 +65,19 @@ if(game)new MutationObserver(()=>html.classList.toggle('driving',game.classList.
 
 /* light that follows the pointer over cards */
 $$('.card').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}));
+
+/* front page: the moving hero, which can be stopped */
+const clip=$('.cine video'), hold=$('.cine-pause');
+if(clip){let wanted=!calm();
+  const apply=()=>{const on=wanted&&!calm()&&!d.hidden;on?clip.play().catch(()=>{}):clip.pause();hold.textContent=wanted&&!calm()?'Pause video':'Play video';hold.setAttribute('aria-pressed',!wanted)};
+  hold.onclick=()=>{if(calm()){$('[data-still]').click();wanted=true}else wanted=!wanted;apply()};
+  new IntersectionObserver(([e])=>e.isIntersecting?apply():clip.pause()).observe(clip);
+  addEventListener('motionchange',apply);d.addEventListener('visibilitychange',apply);apply()}
+
+/* project index: the preview follows the pointer or keyboard */
+$$('.index li').forEach((li,i)=>{const show=()=>{$$('.index li').forEach((x,j)=>x.classList.toggle('on',i===j));$$('.previews .art').forEach((x,j)=>x.classList.toggle('on',i===j))};
+  li.addEventListener('pointerenter',show);li.addEventListener('focusin',show)});
+
+/* section shortcuts on a project page */
+$$('[data-jump]').forEach(b=>b.onclick=()=>{const t=$$('.sections .topic')[b.dataset.jump];t.open=true;t.scrollIntoView({behavior:calm()?'auto':'smooth',block:'center'});$('summary',t).focus({preventScroll:true})});
 })();

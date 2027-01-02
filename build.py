@@ -82,6 +82,7 @@ def page(path, title, desc, body, key="", theme=""):
 <link rel="preload" href="{r}assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{r}css/style.css">
 <link rel="stylesheet" href="{r}css/app.css">
+<link rel="stylesheet" href="{r}css/v2.css">
 <script>var s=null;try{{s=localStorage.getItem('sxn-still')}}catch(e){{}}if(s==='1'||(s===null&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still');document.documentElement.classList.add('js');var t=null;try{{t=localStorage.getItem('sxn-theme')}}catch(e){{}}if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')</script>
 </head>
 <body data-root="{r}" data-page="{name}"{f' style="--accent:{theme}"' if theme else ""}>
@@ -100,7 +101,7 @@ def page(path, title, desc, body, key="", theme=""):
 <footer class="back">
   <p class="giant" aria-hidden="true">SXN</p>
   <div class="cols">
-    <p>A personal perspective. A documented journey.</p>
+    <p>A personal perspective. A documented journey.<br><a href="{r}pages/whats-new.html">Version 2.0</a></p>
     <nav aria-label="Footer">{nav}</nav>
     <p class="links">{links or "Contact and social links: to be added."}</p>
   </div>
@@ -147,12 +148,33 @@ def empty():
 
 # ---------- home ----------
 toc = "".join(f'<li><a href="projects/{p["id"]}.html"><i style="background:{p["colour"]}"></i>{e(p["title"])}</a></li>' for p in P)
-home = f'''<section class="hero">
-  <div class="intro">
-    <h1 data-stretch>{split("A documented journey")}</h1>
-    <p class="lede rv">SXN records one person’s technical work, research, ideas and development.</p>
-    <p class="actions rv"><button class="btn magnet" data-open aria-pressed="false">Open the issue</button><a class="btn ghost magnet" href="pages/work.html">See the work</a><a class="btn ghost magnet" href="pages/game.html">Play the game</a><button class="btn ghost magnet" data-film aria-haspopup="dialog">Watch the film</button></p>
+index = "".join(f'<li style="--c:{p["colour"]}"{" class=on" if i==0 else ""}><a href="projects/{p["id"]}.html"><b>{e(p["title"])}</b><span>{e(p["summary"])}</span></a></li>' for i,p in enumerate(P))
+previews = "".join(art(p,"on" if i==0 else "") for i,p in enumerate(P))
+home = f'''<section class="cine">
+  <video muted loop playsinline preload="metadata" poster="assets/film/hero.jpg" src="assets/film/hero.mp4" aria-hidden="true"></video>
+  <div class="cine-words">
+    <a class="badge" href="pages/whats-new.html">Version 2.0. See what changed</a>
+    <h1>{split("A documented journey")}</h1>
+    <p>SXN records one person’s technical work, research, ideas and development.</p>
+    <p class="cine-actions"><a class="btn magnet" href="pages/game.html">Play Night Run</a><button class="btn ghost magnet" data-film aria-haspopup="dialog">Watch the film</button><a class="btn ghost magnet" href="pages/work.html">See the work</a></p>
   </div>
+  <button class="tool cine-pause" type="button" aria-pressed="false">Pause video</button>
+</section>
+<dialog class="film" aria-label="The SXN film"><video controls playsinline preload="none" poster="assets/film/poster.jpg" src="assets/film/sxn-film.mp4"></video><form method="dialog"><button class="tool">Close</button></form></dialog>
+<section class="index" aria-labelledby="index-h"><h2 id="index-h" class="title rv">Inside this issue</h2>
+  <div class="index-body"><ul>{index}</ul><div class="previews">{previews}</div></div></section>
+<section class="today" aria-labelledby="today-h">
+  <h2 id="today-h" class="title rv">Start here</h2>
+  <div class="bento">
+    <a class="card game rv" href="pages/game.html" style="--bg:url(../assets/icons/card-game.jpg)"><span class="words"><b>Night Run</b><span>Three maps, five paint missions</span></span><span class="pill">Play</span></a>
+    <button class="card movie rv" type="button" data-film aria-haspopup="dialog" id="film" style="--bg:url(../assets/icons/card-film.jpg)"><span class="words"><b>The film</b><span>SXN in 54 seconds</span></span><span class="pill">Watch</span></button>
+    <a class="card work rv" href="pages/work.html"><span class="dots">{"".join(f'<i style="--c:{p["colour"]}"></i>' for p in P)}</span><span class="words"><b>Five projects</b><span>{", ".join(p["title"] for p in P)}</span></span></a>
+    <a class="card me rv" href="pages/profile.html"><span class="words"><b>The record</b><span>One person’s technical work and ideas</span></span></a>
+  </div>
+</section>
+<section class="hero issue">
+  <div class="intro"><h2 class="title">The printed cover, without the print</h2><p class="lede rv">Open it to see what is inside.</p>
+    <p class="actions rv"><button class="btn magnet" data-open aria-pressed="false">Open the issue</button></p></div>
   <div class="stage">
     <div class="mag">
       <div class="block" aria-hidden="true"></div>
@@ -172,18 +194,6 @@ home = f'''<section class="hero">
     <div class="floor" aria-hidden="true"></div>
   </div>
 </section>
-<dialog class="film" aria-label="The SXN film"><video controls playsinline preload="none" poster="assets/film/poster.jpg" src="assets/film/sxn-film.mp4"></video><form method="dialog"><button class="tool">Close</button></form></dialog>
-<section class="today" aria-labelledby="today-h">
-  <h2 id="today-h" class="title rv">Start here</h2>
-  <div class="bento">
-    <a class="card game rv" href="pages/game.html" style="--bg:url(../assets/icons/card-game.jpg)"><span class="words"><b>Night Run</b><span>Three maps, five paint missions</span></span><span class="pill">Play</span></a>
-    <button class="card movie rv" type="button" data-film aria-haspopup="dialog" id="film" style="--bg:url(../assets/icons/card-film.jpg)"><span class="words"><b>The film</b><span>SXN in 54 seconds</span></span><span class="pill">Watch</span></button>
-    <a class="card work rv" href="pages/work.html"><span class="dots">{"".join(f'<i style="--c:{p["colour"]}"></i>' for p in P)}</span><span class="words"><b>Five projects</b><span>{", ".join(p["title"] for p in P)}</span></span></a>
-    <a class="card me rv" href="pages/profile.html"><span class="words"><b>The record</b><span>One person’s technical work and ideas</span></span></a>
-  </div>
-</section>
-{marquee()}
-<section class="features"><h2 class="title rv">The features</h2>{spreads().replace("{r}","")}</section>
 {motto()}
 <section class="cta"><h2 class="huge" data-stretch>Start a conversation.</h2><a class="btn magnet" href="pages/contact.html">Get in touch</a></section>'''
 page("index.html", "SXN, a documented journey", "A personal perspective. A documented journey.", home)
@@ -210,7 +220,7 @@ game = '''<section class="arena">
   <canvas id="view" tabindex="0" aria-label="SXN Night Run, a 3D driving game"></canvas>
   <div class="hud" aria-hidden="true">
     <div class="hl"><b id="score">0</b><span>score</span><span><i id="dist">0.00</i> km</span><span>best <i id="best">0</i></span></div>
-    <div class="hr"><span id="lives">●●●</span></div>
+    <div class="hr"><div id="cond"><span>Condition <b id="health">100%</b></span><i></i></div></div>
     <div class="hb"><div id="dial"><b id="speed">0</b><span>km/h</span></div><div class="bar"><div id="nitro"></div></div><span>nitro</span></div>
   </div>
   <div id="toast" role="status"></div>
@@ -220,7 +230,7 @@ game = '''<section class="arena">
     <div class="dock"><div id="paints" role="group" aria-label="Paint colour"></div><button id="look">Sit inside</button><button id="leave">Back</button></div>
     <p class="hint">Drag to look around</p></div>
   <dialog id="missions" aria-labelledby="mhead"><h2 id="mhead">Missions</h2><p>Finish one to unlock a new paint.</p><ul id="mlist"></ul><form method="dialog"><button>Close</button></form></dialog>
-  <div id="panel"><h2 id="ptitle">Night Run</h2><p id="ptext">Weave through traffic, shave past cars to charge your nitro, and hit the yellow ramps. You have three lives.</p>
+  <div id="panel"><h2 id="ptitle">Night Run</h2><p id="ptext">Weave through traffic, shave past cars to charge your nitro, and hit the yellow ramps. Hits dent your car, and enough damage breaks it down.</p>
     <div id="maps" role="group" aria-label="Choose a map"><button data-map="city"><b>City</b><span>Night highway and rain</span></button><button data-map="desert"><b>Desert</b><span>Dunes and sandstorms</span></button><button data-map="mountain"><b>Mountain</b><span>Winding pass and snow</span></button></div>
     <div class="choices"><button id="play" class="btn">Start engine</button><button id="togarage" class="btn ghost">Showroom</button><button id="tomissions" class="btn ghost">Missions</button></div>
     <p class="how">Arrows or WASD to drive. Space for nitro. C changes the view. P to pause. On a phone, use the buttons.</p></div>
@@ -240,11 +250,17 @@ for i,p in enumerate(P):
     body = f'''<section class="feature-head" style="--c:{p["colour"]};--ci:{p["ink"]}">
   <div><h1 data-stretch>{split(p["title"])}</h1><p class="stand rv">{e(p["summary"])}</p></div>{art(p)}
 </section>'''
-    body += '<section class="band">' + "".join(f'<details class="topic rv"{" open" if j==0 else ""}><summary>{e(s)}</summary><div><p>To be documented.</p></div></details>' for j,s in enumerate(S["sections"])) + "</section>"
+    body += '<nav class="chips" aria-label="Sections">'+"".join(f'<button type="button" data-jump="{j}">{e(x)}</button>' for j,x in enumerate(S["sections"]))+'</nav>'
+    body += '<section class="band sections">' + "".join(f'<details class="topic rv"{" open" if j==0 else ""}><summary>{e(s)}</summary><div><p>To be documented.</p></div></details>' for j,s in enumerate(S["sections"])) + "</section>"
     body += f'<a class="next" style="--c:{nxt["colour"]};--ci:{nxt["ink"]}" href="{nxt["id"]}.html"><span>Next feature</span><b data-stretch>{e(nxt["title"])}</b></a>'
     page(f'projects/{p["id"]}.html', f'{p["title"]} | SXN', p["title"]+" on SXN", body, "work", p["colour"])
 
 page("404.html","Page not found | SXN","Page not found", head("This page is missing","It may have moved in the redesign.")+'<section class="band"><a class="btn magnet" href="/magazine/index.html">Go to the cover</a></section>')
+
+NOTES = [("Night Run: damage", ["Hits now dent the car and lower its condition.", "Side hits, crashes and the barrier each do different damage.", "A badly damaged car loses speed, smokes and finally breaks down.", "Glowing pickups repair a little."]),
+ ("Night Run: fixes", ["The car no longer disappears after a hit.", "The barrier now stops and slows the car.", "Left alone, the car steers back to the middle of the road.", "Cars no longer drive through each other after a crash.", "The Start button is reachable on a phone held sideways."]),
+ ("The website", ["A new moving front page.", "An index of projects with live previews.", "Section shortcuts on every project page."])]
+page("pages/whats-new.html","What’s new in 2.0 | SXN","What changed in SXN version 2.0.", head("Version 2.0","What changed.")+'<section class="band notes">'+"".join(f'<div class="rv"><h2>{e(t)}</h2><ul>'+"".join(f"<li>{e(x)}</li>" for x in l)+"</ul></div>" for t,l in NOTES)+'</section>')
 
 # ---------- search index ----------
 idx = [[p["title"], f'projects/{p["id"]}.html', p["summary"]] for p in P]

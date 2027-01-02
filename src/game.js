@@ -11,6 +11,7 @@ import {makeCar,makeCockpit,drawCluster,drawRadar,glass,rubber,alloy,trim,BRAKE}
 import {MAPS,BEND,createWorlds} from './maps.js';
 
 import {MISSIONS,progress,complete,locked,hear,watch,save} from './missions.js';
+import {bodywork} from './damage.js';
 const $=id=>document.getElementById(id);
 const wrap=$('game'), canvas=$('view');
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
@@ -317,25 +318,38 @@ function beep(f,dur=.12,vol=.2){if(!ac)return;const o=ac.createOscillator(),g=ac
 function hum(on){if(!ac)return;const t=ac.currentTime,gear=(speed%17)/17;engine.frequency.setTargetAtTime(45+gear*75+speed*.9,t,.05);engine2.frequency.setTargetAtTime((45+gear*75+speed*.9)*.502,t,.05);engGain.gain.setTargetAtTime(on?.16+(boost?.08:0):0,t,.1);windGain.gain.setTargetAtTime(on?Math.min(.3,speed/300)+(boost?.15:0):0,t,.1)}
 
 /* ---------- state ---------- */
-let state='menu',speed=22,dist=0,score=0,combo=0,comboT=0,lives=3,nitro=.5,boost=false,air=0,vy=0,safe=0,shake=0,slow=1,zone=0,x=0,vx=0;
+let health=100,idle=0,wall=0,scrapeT=0,assist=null,dying=0,work=null,state='menu',speed=22,dist=0,score=0,combo=0,comboT=0,lives=3,nitro=.5,boost=false,air=0,vy=0,safe=0,shake=0,slow=1,zone=0,x=0,vx=0;
 let best=0;try{best=+localStorage.getItem('sxn-best')||0}catch{}
 const input={left:0,right:0,up:0,down:0,boost:0};
 const toast=(t,c='')=>{const e=$('toast');e.textContent=t;e.className='';void e.offsetWidth;e.className='show '+c;if(state==='play')award(hear(t))};
 // announced a moment later so it does not cover the message that earned it
 function award(won){for(const m of won){save();setTimeout(()=>{toast(`Paint unlocked: ${m.paint}`,'zone');swatches()},1300)}}
 function reset(){
-  speed=28;dist=0;score=0;combo=0;lives=3;nitro=.5;air=0;vy=0;safe=2;x=LANES[1];vx=0;zone=0;slow=1;
+  speed=28;dist=0;score=0;combo=0;lives=3;health=100;idle=0;wall=0;assist=null;dying=0;(work??=bodywork(hero)).repair();nitro=.5;air=0;vy=0;safe=2;x=LANES[1];vx=0;zone=0;slow=1;
   traffic.forEach((t,i)=>{t.car.position.z=999;place(t,-55-i*26)});
   orbs.forEach((o,i)=>o.position.set(pick(LANES),1.1,-80-i*95));ramps.forEach((r,i)=>r.position.set(pick(LANES),0,-260-i*330))}
 function start(){audio();if(state!=='paused')reset();state='play';wrap.classList.add('playing');wrap.classList.remove('over');$('panel').hidden=true;canvas.focus({preventScroll:true})}
 function pause(){if(state!=='play')return;state='paused';show('Paused','Take a breath. Your run is waiting.','Resume')}
 function show(title,text,button){save();$('maps').hidden=state==='paused';wrap.classList.remove('playing');$('panel').hidden=false;$('ptitle').textContent=title;$('ptext').textContent=text;$('play').textContent=button}
+const WALL=8.35;
 function over(){state='over';wrap.classList.add('over');const s=Math.round(score),record=s>best;if(record){best=s;try{localStorage.setItem('sxn-best',s)}catch{}}
-  show(record?'New best run':'Run over',`${s.toLocaleString()} points over ${(dist/1000).toFixed(2)} km. Best: ${best.toLocaleString()}.`,'Drive again')}
+  show(health<=0?(record?'Broke down. New best':'Broke down'):record?'New best run':'Run over',`${s.toLocaleString()} points over ${(dist/1000).toFixed(2)} km. Best: ${best.toLocaleString()}.`,'Drive again')}
+/* damage: 100 is a clean car, 0 is a breakdown */
+function hurt(amount,px,pz,depth){
+  if(dying>0||health<=0)return;
+  health=Math.max(0,health-amount);lives=Math.ceil(health/34);work.dent(new THREE.Vector3(px,.6,pz),depth);
+  if(health<=0){dying=3.2;combo=0;boost=false;noise(1.4,600,.9);toast('Engine failure','bad')}}
 function crash(t){
-  lives--;combo=0;safe=2.2;shake=1;slow=.35;speed=Math.max(18,speed*.4);noise(.9,3000,.9);wreck(t);
+  combo=0;safe=1.6;shake=1;slow=.35;speed=Math.max(14,speed*.4);noise(.9,3000,.9);wreck(t);
   burst((x+t.car.position.x)/2,1,-1,90,11);t.v=speed+22;t.car.position.z-=3;
-  toast(lives>0?`Hit! ${lives} ${lives===1?'life':'lives'} left`:'Wrecked','bad');if(lives<=0)over()}
+  hurt(34,clamp(t.car.position.x-x,-.6,.6),t.car.position.z<0?-2:2,.34);
+  if(health>0)toast(`Crash! Car at ${Math.round(health)}%`,'bad')}
+function sideswipe(t,wide){
+  const p=t.car.position,side=Math.sign(p.x-x)||1,force=8+Math.min(14,Math.abs(vx));
+  combo=0;safe=.7;shake=.6;speed*=.86;noise(.4,2200,.7);burst(x+side*hero.userData.w/2,.8,p.z*.5,40,8);
+  x=clamp(p.x-side*(wide+.25),-WALL,WALL);vx=-side*7;p.x+=side*.35;t.v=Math.max(10,t.v-3);
+  hurt(force,side*hero.userData.w/2,clamp(p.z,-1.6,1.6),.22);
+  if(health>0)toast(`Side hit! Car at ${Math.round(health)}%`,'bad')}
 
 /* ---------- controls ---------- */
 const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'boost',ShiftLeft:'boost'};
@@ -457,14 +471,31 @@ $('cam').onclick=()=>{setView(view==='chase'?'cockpit':'chase');canvas.focus({pr
 addEventListener('keydown',e=>{if(e.code==='KeyC'&&state==='play'&&!e.repeat)setView(view==='chase'?'cockpit':'chase')});
 setView(view);
 function drive(dt){
-  const top=Math.min(72,42+dist/220);
+  if(dying>0){ // broken down: no power, coast to a stop
+    dying-=dt;boost=false;speed=damp(speed,0,1.5,dt);vx=damp(vx,0,2,dt);x=clamp(x+vx*dt,-WALL,WALL);dist+=speed*dt;shake=Math.max(shake,dying*.08);
+    if(dying<=0){dying=0;speed=0;over()}return}
+  const wounded=health<20?.62:health<45?.8:1,top=Math.min(72,42+dist/220)*wounded;
   boost=!!input.boost&&nitro>.01;
   if(boost)nitro=Math.max(0,nitro-dt*.3);else nitro=Math.min(1,nitro+dt*.018);
-  const target=boost?top+28:input.down?18:input.up?top+8:top;
-  speed=damp(speed,target,boost?2.2:input.down?2.4:.55,dt);
-  const steer=input.right-input.left;
-  vx=damp(vx,steer*(12+speed*.06),air>0?2:9,dt);x=clamp(x+vx*dt,-7.6,7.6);
-  if(Math.abs(x)>=7.6&&Math.abs(vx)>3){burst(x+Math.sign(x)*1.2,.7,0,3,5);shake=Math.max(shake,.15)}
+  const target=wall>0?13:boost?top+28*wounded:input.down?18:input.up?top+8:top;
+  speed=damp(speed,target,wall>0?1.5:boost?2.2:input.down?2.4:.55,dt);
+  const steer=input.right-input.left,touched=steer||input.up||input.down||input.boost;
+  idle=touched?0:idle+dt;
+  // left alone, or leaning on the barrier: bring the car back to the middle of the road
+  if(assist===null&&((idle>4&&Math.abs(x)>2.4)||scrapeT>2.5))assist=x<0?LANES[1]:LANES[2];
+  if(assist!==null&&((steer&&scrapeT<=2.5)||Math.abs(x-assist)<.08)){assist=null;scrapeT=0}
+  vx=damp(vx,steer*(12+speed*.06),air>0?2:9,dt);if(assist!==null){
+    const beside=traffic.some(o=>Math.abs(o.car.position.z)<7&&(o.car.position.x-x)*(assist-x)>0&&Math.abs(o.car.position.x-x)<3.4);
+    vx=damp(vx,beside?0:clamp((assist-x)*2.2,-7,7),6,dt);if(!idle)idle=0}
+  const before=x;x=clamp(x+vx*dt,-WALL,WALL);
+  // the barrier is solid: it stops the car, slows it and scratches it
+  if(Math.abs(x)>=WALL-.01&&air<1){const s=Math.sign(x);
+    if(wall<=0){const force=Math.abs(before-x)/Math.max(dt,1e-3)+Math.abs(vx);speed*=.82;shake=.6;noise(.35,1800,.6);vx=-s*4;x=s*(WALL-.05);
+      if(safe<=0){hurt(5+Math.min(10,force*.4),s*hero.userData.w/2,0,.16);if(health>0)toast(`Barrier! Car at ${Math.round(health)}%`,'bad')}}
+    wall=.35;
+  }
+  if(wall>0){wall-=dt;const s=Math.sign(x);if(Math.abs(x)>WALL-.5){scrapeT+=dt;if(Math.random()<dt*30)burst(x+s*1.15,.6,rnd(-1,1),6,4);if(safe<=0&&speed>8)hurt(dt*3,s*hero.userData.w/2,rnd(-1,1),dt*.05)}}
+  else scrapeT=Math.max(0,scrapeT-dt*2);
   dist+=speed*dt;score+=speed*dt*(boost?2:1)*.5;safe=Math.max(0,safe-dt);
   comboT-=dt;if(comboT<=0)combo=0;
   const z=Math.floor(dist/1400)%3;if(z!==zone){zone=z;toast(ZONES[z].name,'zone')}
@@ -492,7 +523,14 @@ function world(dt){
     for(const w of t.car.userData.wheels)w.userData.spin.rotation.x-=t.v*dt/w.userData.r;
     if(playing){
       const dx=Math.abs(p.x-x),long=(t.car.userData.len+hero.userData.len)/2-.3,wide=(t.car.userData.w+hero.userData.w)/2-.2,high=t.car.userData.len>6?3.2:1.6;
-      if(safe<=0&&air<high&&dx<wide&&Math.abs(p.z)<long)crash(t);
+      const touching=air<high&&dx<wide&&Math.abs(p.z)<long;
+      if(touching&&safe<100){
+        // from the side if it was clear sideways a moment ago, otherwise nose to tail
+        const sideways=Math.abs(p.z)<long-.45;
+        if(safe<=0)sideways?sideswipe(t,wide):crash(t);
+        else if(sideways){const s=Math.sign(p.x-x)||1;p.x=x+s*wide;t.lane=t.to}  // never drive through each other
+        else{p.z=p.z<0?-long:long;t.v=p.z<0?Math.max(t.v,speed+6):Math.min(t.v,speed-6)}
+      }
       else if(!t.passed&&was<1&&p.z>=1){t.passed=true;
         if(air>.8){score+=500;toast('Jumped it! +500')}
         else if(dx<wide+1.5){combo++;comboT=4;const pts=100*Math.min(combo,8);score+=pts;nitro=Math.min(1,nitro+.14);beep(380+combo*60);toast(`Near miss +${pts}${combo>1?'  x'+Math.min(combo,8):''}`)}}
@@ -500,7 +538,7 @@ function world(dt){
     if(p.z>24||p.z<-420)place(t,Math.min(...traffic.map(o=>o.car.position.z),-180)-rnd(14,40));
   }
   for(const o of orbs){o.position.z+=move;o.rotation.y+=dt*3;
-    if(playing&&Math.abs(o.position.z)<2.4&&Math.abs(o.position.x-x)<1.8&&air<1.5){nitro=Math.min(1,nitro+.35);score+=150;beep(720,.2);toast('Nitro +150');o.position.z=60}
+    if(playing&&Math.abs(o.position.z)<2.4&&Math.abs(o.position.x-x)<1.8&&air<1.5){nitro=Math.min(1,nitro+.35);score+=150;health=Math.min(100,health+6);lives=Math.ceil(health/34);beep(720,.2);toast('Nitro +150');o.position.z=60}
     if(o.position.z>20)o.position.set(pick(LANES),1.1,-rnd(220,420))}
   for(const r of ramps){r.position.z+=move;
     if(playing&&air===0&&vy===0&&Math.abs(r.position.z)<2.6&&Math.abs(r.position.x-x)<2){vy=11+speed*.03;air=.01;slow=.6;score+=200;beep(220,.4,.25);toast('Big air +200')}
@@ -509,7 +547,10 @@ function world(dt){
   sparks.geometry.attributes.position.needsUpdate=true;
   // the hero car
   hero.position.set(x,air,0);hero.rotation.y=damp(hero.rotation.y,-vx*.018,8,dt);
-  hero.visible=safe<=0||safe>100||state!=='play'||Math.sin(clock*30)>-.4;
+  hero.visible=true;  // it used to blink after a hit, which looked like it had vanished
+  if(state==='play'){const hurtness=1-health/100;
+    if(health<60&&Math.random()<dt*(5+hurtness*14))puff(x+rnd(-.5,.5),1.15+air,1.9,health<25?0x8b8f99:0xb4b7bf,.16+hurtness*.24,.55+hurtness*.35,rnd(.7,1.2),2.4);
+    if(health<20&&Math.random()<dt*9)burst(x+rnd(-.5,.5),.9+air,-1.5,3,3)}
   for(const f of flames){f.material.opacity=boost?rnd(.6,1):0;f.scale.setScalar(rnd(1,1.9))}
   under.material.opacity=boost?.55:0;
   // chase camera
@@ -521,10 +562,10 @@ function world(dt){
   sky.position.copy(camera.position);
   // heads-up display
   $('speed').textContent=Math.round(speed*3.6);$('dial').style.setProperty('--v',clamp(speed/100,0,1));$('score').textContent=Math.round(score).toLocaleString();$('dist').textContent=(dist/1000).toFixed(2);
-  $('lives').textContent='●'.repeat(Math.max(0,lives))+'○'.repeat(3-Math.max(0,lives));$('nitro').style.transform=`scaleX(${nitro})`;$('best').textContent=best.toLocaleString();
+  const cond=$('cond');cond.style.setProperty('--v',health/100);cond.className=health<25?'bad':health<55?'warn':'';$('health').textContent=Math.round(health)+'%';$('nitro').style.transform=`scaleX(${nitro})`;$('best').textContent=best.toLocaleString();
   wrap.classList.toggle('boosting',boost&&state==='play');
 }
-if(new URLSearchParams(location.search).has('debug')){window.__jump=d=>{dist=d;safe=1e9};window.__garage=(a,i)=>{enterGarage();orbit.a=a;orbit.idle=-1e9;inside=!!i};window.__leave=leaveGarage;window.__view=setView;window.__map=setMap;window.__hit=()=>{safe=0;traffic[0].car.position.set(x,0,-5);traffic[0].v=10}}
+if(new URLSearchParams(location.search).has('debug')){window.__jump=d=>{dist=d;safe=1e9};window.__garage=(a,i)=>{enterGarage();orbit.a=a;orbit.idle=-1e9;inside=!!i};window.__leave=leaveGarage;window.__view=setView;window.__map=setMap;window.__health=()=>health;window.__put=v=>{x=v;vx=0};window.__side=()=>{safe=0;traffic[0].car.position.set(x+1.6,0,0);traffic[0].v=speed;traffic[0].lane=traffic[0].to};window.__hit=()=>{safe=0;traffic[0].car.position.set(x,0,-5);traffic[0].v=10}}
 if(new URLSearchParams(location.search).has('debug'))window.__run=()=>({state,speed,dist,score,lives,nitro,x,air,bend:[BEND.value.x,BEND.value.y],calls:renderer.info.render.calls});
 scene.traverse(o=>o.frustumCulled=false);
 setMap(map);reset();state='menu';document.fonts.ready.then(()=>requestAnimationFrame(tick));

@@ -136,3 +136,12 @@
 }
 @keyframes rise{from{translate:0 100%}}
 .still .sheet[open],.still .search[open]{animation:none}
+/* a phone held sideways: give the game the screen and keep its buttons reachable */
+@media(max-width:1024px) and (max-height:540px){
+  .js body[data-page=game] .tabbar{display:none}
+  .js body[data-page=game] #game{min-height:0;height:calc(100svh - 3.4rem)}
+  .js body[data-page=game] #panel{padding-bottom:.8rem;justify-content:safe center;overflow-y:auto}
+  .js body[data-page=game] #game:not(.playing) .gbar{display:none}
+  .js body[data-page=game] #dial{position:fixed;left:50%;bottom:.9rem;width:92px;margin:0;translate:-50% 0}
+  .js body[data-page=game] #dial b{font-size:1.9rem}
+}

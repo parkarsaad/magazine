@@ -22,6 +22,7 @@
 <link rel="preload" href="../assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/style.css">
 <link rel="stylesheet" href="../css/app.css">
+<link rel="stylesheet" href="../css/v2.css">
 <script>var s=null;try{s=localStorage.getItem('sxn-still')}catch(e){}if(s==='1'||(s===null&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still');document.documentElement.classList.add('js');var t=null;try{t=localStorage.getItem('sxn-theme')}catch(e){}if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')</script>
 </head>
 <body data-root="../" data-page="game">
@@ -41,7 +42,7 @@
   <canvas id="view" tabindex="0" aria-label="SXN Night Run, a 3D driving game"></canvas>
   <div class="hud" aria-hidden="true">
     <div class="hl"><b id="score">0</b><span>score</span><span><i id="dist">0.00</i> km</span><span>best <i id="best">0</i></span></div>
-    <div class="hr"><span id="lives">●●●</span></div>
+    <div class="hr"><div id="cond"><span>Condition <b id="health">100%</b></span><i></i></div></div>
     <div class="hb"><div id="dial"><b id="speed">0</b><span>km/h</span></div><div class="bar"><div id="nitro"></div></div><span>nitro</span></div>
   </div>
   <div id="toast" role="status"></div>
@@ -51,7 +52,7 @@
     <div class="dock"><div id="paints" role="group" aria-label="Paint colour"></div><button id="look">Sit inside</button><button id="leave">Back</button></div>
     <p class="hint">Drag to look around</p></div>
   <dialog id="missions" aria-labelledby="mhead"><h2 id="mhead">Missions</h2><p>Finish one to unlock a new paint.</p><ul id="mlist"></ul><form method="dialog"><button>Close</button></form></dialog>
-  <div id="panel"><h2 id="ptitle">Night Run</h2><p id="ptext">Weave through traffic, shave past cars to charge your nitro, and hit the yellow ramps. You have three lives.</p>
+  <div id="panel"><h2 id="ptitle">Night Run</h2><p id="ptext">Weave through traffic, shave past cars to charge your nitro, and hit the yellow ramps. Hits dent your car, and enough damage breaks it down.</p>
     <div id="maps" role="group" aria-label="Choose a map"><button data-map="city"><b>City</b><span>Night highway and rain</span></button><button data-map="desert"><b>Desert</b><span>Dunes and sandstorms</span></button><button data-map="mountain"><b>Mountain</b><span>Winding pass and snow</span></button></div>
     <div class="choices"><button id="play" class="btn">Start engine</button><button id="togarage" class="btn ghost">Showroom</button><button id="tomissions" class="btn ghost">Missions</button></div>
     <p class="how">Arrows or WASD to drive. Space for nitro. C changes the view. P to pause. On a phone, use the buttons.</p></div>
@@ -63,7 +64,7 @@
 <footer class="back">
   <p class="giant" aria-hidden="true">SXN</p>
   <div class="cols">
-    <p>A personal perspective. A documented journey.</p>
+    <p>A personal perspective. A documented journey.<br><a href="../pages/whats-new.html">Version 2.0</a></p>
     <nav aria-label="Footer"><a href="../pages/work.html">Work</a><a href="../pages/profile.html">Profile</a><a href="../pages/journey.html">Journey</a><a href="../pages/research.html">Research</a><a href="../pages/technology.html">Technology</a><a href="../pages/game.html" aria-current=page>Game</a><a href="../pages/contact.html">Contact</a></nav>
     <p class="links">Contact and social links: to be added.</p>
   </div>
