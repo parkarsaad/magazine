@@ -31,7 +31,10 @@ shade();
 // the film plays only when asked for
 const film=$('.film');
 if(film){const v=$('video',film);
-  $('[data-film]').onclick=()=>{film.showModal();v.play().catch(()=>{})};
+  const play=()=>{if(!film.open)film.showModal();v.play().catch(()=>{})};
+  $$('[data-film]').forEach(b=>b.onclick=play);
+  if(location.hash==='#film')play();
+  addEventListener('hashchange',()=>location.hash==='#film'&&play());
   film.addEventListener('close',()=>v.pause());
   film.addEventListener('click',e=>e.target===film&&film.close());
 }

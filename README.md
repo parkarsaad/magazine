@@ -22,3 +22,5 @@ Source is `src/game.js`, `src/cars.js` and `src/maps.js`. After changing it, reb
 Missions and unlockable paints are in `src/missions.js`. `sitemap.xml` and the page tags come from `build.py`; link preview images are in `assets/share/`.
 It uses three.js (MIT, see `js/LICENSE-three.txt`).
 Fonts: Bricolage Grotesque and Newsreader (licences in `assets/fonts`).
+
+Phones and tablets get an app-style layout (tab bar, bottom sheets) from `css/app.css` and `js/app.js`; `manifest.webmanifest` and `assets/icons/` allow Add to Home Screen.

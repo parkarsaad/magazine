@@ -36,11 +36,41 @@ def page(path, title, desc, body, key="", theme=""):
 <meta property="og:site_name" content="SXN">
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary_large_image">'''
+    on = lambda k: ' aria-current="page"' if (k == key or (k == "home" and path == "index.html")) else ""
+    rows = "".join(f'<li><a class="row" href="{r}pages/{k}.html"><i style="--c:{c}"></i>{n}</a></li>' for (k,n),c in zip([x for x in NAV if x[0] not in ("work","game")], ["#ff5a1f","#f4a10d","#7b4dff","#0796b8","#2f9e44"]))
+    tabbar = f'''<nav class="tabbar" aria-label="Tabs">
+  <a href="{r}index.html"{on("home")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></svg><span>Home</span></a>
+  <a href="{r}pages/work.html"{on("work")}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="7.5" height="10" rx="2"/><rect x="13" y="4" width="7.5" height="6" rx="2"/><rect x="3.5" y="16" width="7.5" height="4" rx="1.5"/><rect x="13" y="12" width="7.5" height="8" rx="2"/></svg><span>Work</span></a>
+  <a href="{r}pages/game.html"{on("game")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4.5 4.5 0 0 1 4.400 5.400l-.7 3.400a2.2 2.2 0 0 1-3.800 1L15 16H9l-1.9 1.800a2.2 2.2 0 0 1-3.800-1l-.7-3.400A4.500 4.500 0 0 1 7 8zm1 2.500v4m-2-2h4m6-.8h.1m1.800 2h.1"/></svg><span>Play</span></a>
+  <button type="button" data-tab="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.500"/><path d="m15.500 15.500 5 5"/></svg><span>Search</span></button>
+  <button type="button" data-tab="more" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="19" cy="12" r="1.600"/></svg><span>More</span></button>
+</nav>
+<dialog class="sheet" id="more" aria-label="More">
+  <div class="grab"><i></i><h2>More</h2><button class="done" data-close>Done</button></div>
+  <div class="scroll">
+    <ul class="group">{rows}</ul>
+    <ul class="group">
+      <li><button type="button" class="row" data-dark role="switch" aria-checked="false"><i style="--c:#4b4f66"></i>Dark mode<em class="switch"></em></button></li>
+      <li><button type="button" class="row" data-motion role="switch" aria-checked="true"><i style="--c:#12855f"></i>Animation<em class="switch"></em></button></li>
+    </ul>
+    <ul class="group"><li><a class="row" href="{r}index.html#film"><i style="--c:#e8202f"></i>Watch the film</a></li>
+      <li><button type="button" class="row" data-install><i style="--c:#2436e8"></i>Add to Home Screen</button></li></ul>
+    <p class="note" id="install-note" hidden>On iPhone or iPad, open this site in Safari, tap Share, then Add to Home Screen. On Android, open the browser menu and choose Install app or Add to Home screen.</p>
+  </div>
+</dialog>
+<dialog class="sheet" id="peek" aria-labelledby="peek-t">
+  <div class="grab"><i></i><h2 class="sr">Project preview</h2><button class="done" data-close>Done</button></div>
+  <div class="scroll"><canvas width="800" height="500" aria-hidden="true"></canvas><h3 id="peek-t"></h3><p></p><a class="btn">Open feature</a></div>
+</dialog>'''
     doc = f'''<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SXN">
+<link rel="apple-touch-icon" href="{r}assets/icons/180.png">
+<link rel="manifest" href="{r}manifest.webmanifest">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <meta property="og:title" content="{e(title)}">
@@ -51,9 +81,10 @@ def page(path, title, desc, body, key="", theme=""):
 <link rel="icon" href="{r}assets/logo/sxn.svg">
 <link rel="preload" href="{r}assets/fonts/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{r}css/style.css">
+<link rel="stylesheet" href="{r}css/app.css">
 <script>var s=null;try{{s=localStorage.getItem('sxn-still')}}catch(e){{}}if(s==='1'||(s===null&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still');document.documentElement.classList.add('js');var t=null;try{{t=localStorage.getItem('sxn-theme')}}catch(e){{}}if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')</script>
 </head>
-<body data-root="{r}"{f' style="--accent:{theme}"' if theme else ""}>
+<body data-root="{r}" data-page="{name}"{f' style="--accent:{theme}"' if theme else ""}>
 <a class="skip" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"></div>
 <header class="top">
@@ -76,10 +107,12 @@ def page(path, title, desc, body, key="", theme=""):
   <div class="fine"><span>© <span data-year>2026</span> SXN. No cookies or analytics.</span>
   <button class="tool" data-still aria-pressed="false">Pause animation</button><a class="tool" href="#main">Back to top</a></div>
 </footer>
-<dialog class="search"><form method="dialog"><input type="search" placeholder="Search SXN" aria-label="Search"><button class="tool">Close</button></form><div class="results" aria-live="polite"></div></dialog>
+{tabbar}
+<dialog class="search" aria-label="Search"><form method="dialog"><input type="search" placeholder="Search SXN" aria-label="Search"><button class="tool">Close</button></form><div class="results" aria-live="polite"></div></dialog>
 <script src="{r}js/search-index.js" defer></script>
 <script src="{r}js/art.js" defer></script>
 <script src="{r}js/main.js" defer></script>
+<script src="{r}js/app.js" defer></script>
 </body>
 </html>
 '''
@@ -140,6 +173,15 @@ home = f'''<section class="hero">
   </div>
 </section>
 <dialog class="film" aria-label="The SXN film"><video controls playsinline preload="none" poster="assets/film/poster.jpg" src="assets/film/sxn-film.mp4"></video><form method="dialog"><button class="tool">Close</button></form></dialog>
+<section class="today" aria-labelledby="today-h">
+  <h2 id="today-h" class="title rv">Start here</h2>
+  <div class="bento">
+    <a class="card game rv" href="pages/game.html" style="--bg:url(../assets/icons/card-game.jpg)"><span class="words"><b>Night Run</b><span>Three maps, five paint missions</span></span><span class="pill">Play</span></a>
+    <button class="card movie rv" type="button" data-film aria-haspopup="dialog" id="film" style="--bg:url(../assets/icons/card-film.jpg)"><span class="words"><b>The film</b><span>SXN in 54 seconds</span></span><span class="pill">Watch</span></button>
+    <a class="card work rv" href="pages/work.html"><span class="dots">{"".join(f'<i style="--c:{p["colour"]}"></i>' for p in P)}</span><span class="words"><b>Five projects</b><span>{", ".join(p["title"] for p in P)}</span></span></a>
+    <a class="card me rv" href="pages/profile.html"><span class="words"><b>The record</b><span>One person’s technical work and ideas</span></span></a>
+  </div>
+</section>
 {marquee()}
 <section class="features"><h2 class="title rv">The features</h2>{spreads().replace("{r}","")}</section>
 {motto()}
@@ -147,7 +189,7 @@ home = f'''<section class="hero">
 page("index.html", "SXN, a documented journey", "A personal perspective. A documented journey.", home)
 
 # ---------- section pages ----------
-page("pages/work.html","Work | SXN","Projects on SXN: "+", ".join(p["title"] for p in P)+".", head("Work","Every project, documented.")+f'<section class="features">{spreads().replace("{r}","../")}</section>',"work")
+page("pages/work.html","Work | SXN","Projects on SXN: "+", ".join(p["title"] for p in P)+".", head("Work","Every project, documented.")+'<div class="segment" role="group" aria-label="Layout"><button type="button" data-view="cards" aria-pressed="true">Cards</button><button type="button" data-view="list" aria-pressed="false">List</button></div>'+f'<section class="features">{spreads().replace("{r}","../")}</section>',"work")
 
 prof = "".join(f'<details class="topic rv"{" open" if i==0 else ""}><summary>{e(t)}</summary><div><p>{e(d)}</p></div></details>' for i,(t,d) in enumerate(S["profile"]))
 page("pages/profile.html","Profile | SXN","The person behind the SXN record.", head("Profile","The person behind the record.")+f'<section class="band">{prof}</section>{motto()}',"profile")
